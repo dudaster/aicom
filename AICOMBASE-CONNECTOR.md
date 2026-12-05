@@ -73,7 +73,8 @@ Tools listed reversible in `/site/capabilities` are `AICOM_Change_Journal::VERIF
 
 All optional, both ways: an AICOMBase that says nothing gets exactly what it got before.
 - **`features`.** Every heartbeat sends `AICOM_Base_Heartbeat::FEATURES` (`undo.journal`,
-  `dry_run.refuses_unsupported`, `session.restored.kept`, `lists.page_cap`, `notices`, `site.notice`). Add a name
+  `dry_run.refuses_unsupported`, `session.restored.kept`, `lists.page_cap`, `notices`, `site.notice`,
+  `elementor.list_paths`, `site.find_text`). Add a name
   for each new capability and never remove one a version still supports. Every answer's `features` is kept as
   `base_features` (malformed names dropped, at most 50). `AICOM_Base_State::base_supports()` reads it, and an answer
   without `features` means none.
@@ -87,6 +88,21 @@ All optional, both ways: an AICOMBase that says nothing gets exactly what it got
   - `restore.failed` (error) on `session.restored`: what Undo could not put back.
   - `restore.user_password` (warn) on `session.restored`: deleted users brought back with a new password, who set
     theirs again ("Lost your password?"); items are `user <id> (<login>)`.
+  - `text.still_elsewhere` (warn): `elementor.page.bulk_update_texts`, `elementor.widget.update_field`,
+    `wp.posts.update`, `wp.menus.items.update` or `wp.options.set` (blogname, blogdescription) replaced a text, and the
+    old words — a few around what changed, whole words — still appear elsewhere (`AICOM_Text_Finder::still_elsewhere`,
+    the same search as `site.find_text`, 3 s at most). One place is named in the text, several are the items.
+- **`elementor.list_paths`** (brief "Elementor texts inside lists", 2026-12-05). `elementor.page.get_texts` lists every
+  text of a widget with its path in the settings — `icon_list.0.text`, with the item's `item_id` — inside lists, deeper
+  settings and widgets of other plugins (`AICOM_Elementor_Texts`); the two update tools take the same path, or
+  `icon_list[item_id=…].text`, and change only that value. AICOMBase then stops adding `list_texts` and passes path
+  updates through.
+- **`site.find_text`** (same brief, part 2). The tool: every place a text appears — Elementor widgets, post content,
+  titles, excerpts, menu items, widgets, site title and tagline — each with what it takes to change it; drafts with
+  their status, never trash or revisions; ≤ 50 places, 160-character snippets, 5 s, then `truncated: true`. Only those
+  content stores are read; no pattern from the input reaches the database. A change visitors see also purges its
+  cached pages (`AICOM_Cache_Buster::purge_pages`: the page where the cache plugin can, else all; after the journal,
+  so it isn't part of Undo) and says which plugins in `cache_purged`.
 - **`site.notice`** (`AICOM_Base_Events::site_notice()`). Sent only when AICOMBase lists `site.notice`, and each
   `code` at most once an hour, AICOMBase's own rule. Texts are translated with the site's language. Today:
 

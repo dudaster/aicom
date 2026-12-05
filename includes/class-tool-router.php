@@ -663,6 +663,16 @@ class AICOM_Tool_Router {
             }
         }
 
+        // A change visitors see: the cached copies of its pages go (the handler says which, in _meta). After the journal,
+        // so what a cache plugin writes while purging isn't part of the call's Undo.
+        if ( ! $is_dry_run && ! isset( $result['error'] ) && ! empty( $result['_meta']['purge'] ) ) {
+            $purge  = $result['_meta']['purge'];
+            $purged = AICOM_Cache_Buster::purge_pages( $purge === 'all' ? null : array_map( 'intval', (array) $purge ) );
+            if ( $purged ) {
+                $result['cache_purged'] = $purged;
+            }
+        }
+
         // ── Step 11: Touch key ────────────────────────────────────────────
         AICOM_Auth::touch_key( $key_id, $remote_ip );
 

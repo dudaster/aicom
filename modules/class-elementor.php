@@ -27,7 +27,7 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
             'class'           => 'read',
             'required_scopes' => [ 'read.elementor' ],
             'dependency'      => $dep,
-            'description'     => 'Extract all text fields (title, editor, button_text, etc.) from Elementor widgets.',
+            'description'     => 'Every text visitors read in the page\'s Elementor widgets (title, editor, button_text…), each with its widget_id and field. Includes texts inside lists (icon lists, tabs, accordions, slides, form fields…), as field: "icon_list.0.text" with the item\'s item_id, and the fields of widgets from other plugins. Change them with elementor.page.bulk_update_texts, giving the same field. dynamic: true marks a text that a dynamic tag replaces on the page.',
             'input_schema'    => [
                 'post_id' => [ 'type' => 'integer', 'required' => true ],
             ],
@@ -39,11 +39,12 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
             'required_scopes'  => [ 'manage.elementor' ],
             'dependency'       => $dep,
             'supports_dry_run' => true,
-            'description'      => 'Update a specific field on a specific widget by widget_id.',
+            'description'      => 'Set one field of one Elementor widget. field is a setting name ("title", "editor", "button_text") or a path to a text inside a list, as elementor.page.get_texts gives it: "icon_list.0.text", or "icon_list[item_id=a1b2c3d].text". Only that value changes; the rest of the item (icon, link) stays as it is.',
             'input_schema'     => [
                 'post_id'   => [ 'type' => 'integer', 'required' => true ],
                 'widget_id' => [ 'type' => 'string',  'required' => true, 'description' => 'Widget ID from get_tree or get_texts.' ],
-                'field'     => [ 'type' => 'string',  'required' => true, 'description' => 'Field name (e.g. "title", "editor", "button_text").' ],
+                'field'     => [ 'type' => 'string',  'required' => true, 'description' => 'Field name (e.g. "title", "editor", "button_text"), or a path inside a list (e.g. "icon_list.0.text").' ],
+                'item_id'   => [ 'type' => 'string',  'description' => 'The list item\'s item_id from get_texts: the item changed is the one with this id, even if the list was reordered.' ],
                 'value'     => [ 'description' => 'New value for the field.' ],
             ],
             'handler'          => [ $this, 'handle_update_field' ],
@@ -54,10 +55,10 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
             'required_scopes'  => [ 'manage.elementor' ],
             'dependency'       => $dep,
             'supports_dry_run' => true,
-            'description'      => 'Batch-update multiple text fields across the page in one call.',
+            'description'      => 'Change several texts on an Elementor page in one call, as elementor.page.get_texts lists them. Includes texts inside lists (icon lists, tabs, accordions…), as field: "icon_list.0.text" — pass the item_id get_texts gives too, so the right item changes even if the list was reordered. Only those texts change; icons, links and everything else stay as they are.',
             'input_schema'     => [
                 'post_id' => [ 'type' => 'integer', 'required' => true ],
-                'updates' => [ 'type' => 'array', 'required' => true, 'description' => 'Array of {widget_id, field, text} objects. Use "text" key (matches get_texts output); "value" also accepted.' ],
+                'updates' => [ 'type' => 'array', 'required' => true, 'description' => 'Array of {widget_id, field, text, item_id?} objects, field and item_id as get_texts gives them. Use "text" key (matches get_texts output); "value" also accepted.' ],
             ],
             'handler'          => [ $this, 'handle_bulk_update_texts' ],
         ] );
@@ -169,8 +170,7 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
             return $this->err( 'NOT_FOUND', "No Elementor data for post $post_id", 'error', 404 );
         }
 
-        $texts = [];
-        $this->extract_texts( $data, $texts );
+        $texts = AICOM_Elementor_Texts::extract( $data );
 
         return $this->ok( [ 'post_id' => $post_id, 'texts' => $texts, 'count' => count( $texts ) ] );
     }
@@ -179,6 +179,7 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
         $post_id   = $this->require_int( $args, 'post_id' );
         $widget_id = $this->require_string( $args, 'widget_id' );
         $field     = $this->require_string( $args, 'field' );
+        $item_id   = (string) $this->require_string( $args, 'item_id' );
         $value     = $args['value'] ?? null;
 
         if ( ! $post_id || ! $widget_id || ! $field ) {
@@ -190,15 +191,13 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
             return $this->err( 'NOT_FOUND', "No Elementor data for post $post_id", 'error', 404 );
         }
 
-        $updated = false;
-        $this->update_widget_field( $data, $widget_id, $field, $value, $updated );
-
-        if ( ! $updated ) {
-            return $this->err( 'NOT_FOUND', "Widget $widget_id not found in page tree", 'error', 404 );
+        $u = $this->apply_update( $data, $widget_id, $field, $item_id, $value, false );
+        if ( ! $u['success'] ) {
+            return $this->err( 'NOT_FOUND', ucfirst( $u['reason'] ), 'error', 404 );
         }
 
         if ( $dry_run ) {
-            return $this->ok( [ 'dry_run' => true, 'would_update' => [ 'widget_id' => $widget_id, 'field' => $field ] ] );
+            return $this->ok( [ 'dry_run' => true, 'would_update' => [ 'widget_id' => $widget_id, 'field' => $u['path'] ] ] );
         }
 
         $saved = $this->save_elementor_data( $post_id, $data );
@@ -206,15 +205,16 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
             return $this->err( 'ENCODE_ERROR', "Failed to JSON-encode Elementor data for post $post_id — data not saved", 'error' );
         }
 
+        $response = $this->after_save( $post_id, [ $u ], $key_record, [ 'post_id' => $post_id, 'widget_id' => $widget_id, 'field' => $field ] + $this->path_of( $u ) + [ 'updated' => true ] );
         return $this->ok(
-            [ 'post_id' => $post_id, 'widget_id' => $widget_id, 'field' => $field, 'updated' => true ],
-            [ 'target_type' => 'elementor_widget', 'target_id' => $post_id ]
+            $response,
+            [ 'target_type' => 'elementor_widget', 'target_id' => $post_id, 'purge' => AICOM_Cache_Buster::pages_showing( $post_id ) ]
         );
     }
 
     public function handle_bulk_update_texts( array $args, array $key_record, bool $dry_run ): array {
         $post_id = $this->require_int( $args, 'post_id' );
-        $updates = (array) ( $args['updates'] ?? [] ); // [['widget_id'=>..,'field'=>..,'value'=>..]]
+        $updates = (array) ( $args['updates'] ?? [] ); // [['widget_id'=>..,'field'=>..,'text'=>..,'item_id'=>..]]
 
         if ( ! $post_id || empty( $updates ) ) {
             return $this->err( 'MISSING_PARAM', 'Parameters post_id and updates[] are required', 'validation_failed' );
@@ -226,9 +226,12 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
         }
 
         $results = [];
+        $applied = [];
         foreach ( $updates as $update ) {
+            $update    = is_array( $update ) ? $update : [];
             $widget_id = (string) ( $update['widget_id'] ?? '' );
             $field     = (string) ( $update['field'] ?? '' );
+            $item_id   = is_scalar( $update['item_id'] ?? null ) ? (string) $update['item_id'] : '';
             // Accept both 'text' (matches get_texts output) and 'value' as key names.
             $value     = $update['text'] ?? $update['value'] ?? null;
 
@@ -237,21 +240,27 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
                 continue;
             }
 
-            $updated = false;
-            $this->update_widget_field( $data, $widget_id, $field, $value, $updated );
-            $results[] = [ 'widget_id' => $widget_id, 'field' => $field, 'success' => $updated ];
+            $u         = $this->apply_update( $data, $widget_id, $field, $item_id, $value, true );
+            $results[] = [ 'widget_id' => $widget_id, 'field' => $field ] + $this->path_of( $u ) + [ 'success' => $u['success'] ] + ( $u['success'] ? [] : [ 'reason' => $u['reason'] ] );
+            if ( $u['success'] ) {
+                $applied[] = $u;
+            }
         }
 
-        if ( ! $dry_run ) {
+        $response = [ 'post_id' => $post_id, 'dry_run' => $dry_run, 'results' => $results ];
+        $purge    = [];
+        if ( ! $dry_run && $applied ) {
             $saved = $this->save_elementor_data( $post_id, $data );
             if ( ! $saved ) {
                 return $this->err( 'ENCODE_ERROR', "Failed to JSON-encode Elementor data for post $post_id — data not saved", 'error' );
             }
+            $response = $this->after_save( $post_id, $applied, $key_record, $response );
+            $purge    = [ 'purge' => AICOM_Cache_Buster::pages_showing( $post_id ) ];
         }
 
         return $this->ok(
-            [ 'post_id' => $post_id, 'dry_run' => $dry_run, 'results' => $results ],
-            [ 'target_type' => 'elementor_page', 'target_id' => $post_id, 'summary' => [ 'updates' => count( $updates ) ] ]
+            $response,
+            [ 'target_type' => 'elementor_page', 'target_id' => $post_id, 'summary' => [ 'updates' => count( $updates ) ] ] + $purge
         );
     }
 
@@ -576,49 +585,101 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
     }
 
     /**
-     * Recursively extract texts from Elementor data tree.
+     * One change in the tree. $field is a setting name, set as given (as always), or a path into the widget's settings
+     * (AICOM_Elementor_Texts), which must lead to a value that is there — with $text_only, to a text, and the new value
+     * must be one too. Everything else in the widget stays as it is.
+     *
+     * @return array{widget_id:string,field:string,success:bool,reason?:string,keys?:array,old?:mixed,value?:mixed}
      */
-    private function extract_texts( array $elements, array &$texts, string $path = '' ): void {
-        foreach ( $elements as $el ) {
-            $id   = $el['id'] ?? 'unknown';
-            $type = $el['widgetType'] ?? $el['elType'] ?? 'unknown';
-            $settings = $el['settings'] ?? [];
-
-            // Common text-bearing fields
-            foreach ( [ 'title', 'text', 'editor', 'html', 'caption', 'description', 'button_text', 'link_text' ] as $field ) {
-                if ( isset( $settings[ $field ] ) && is_string( $settings[ $field ] ) && $settings[ $field ] !== '' ) {
-                    $texts[] = [
-                        'widget_id'   => $id,
-                        'widget_type' => $type,
-                        'field'       => $field,
-                        'text'        => $settings[ $field ],
-                    ];
+    private function apply_update( array &$data, string $widget_id, string $field, string $item_id, $value, bool $text_only ): array {
+        $u     = [ 'widget_id' => $widget_id, 'field' => $field, 'success' => false ];
+        $found = $this->with_element( $data, $widget_id, static function ( array &$el ) use ( &$u, $field, $item_id, $value, $text_only ) {
+            $settings = is_array( $el['settings'] ?? null ) ? $el['settings'] : [];
+            if ( ! AICOM_Elementor_Texts::is_path( $field ) ) {
+                $keys = [ $field ];
+            } else {
+                $keys = AICOM_Elementor_Texts::resolve( $settings, $field, $item_id, $why );
+                if ( $keys === null ) {
+                    $u['reason'] = $why;
+                    return;
                 }
+                if ( $text_only && ( ! is_string( AICOM_Elementor_Texts::get( $settings, $keys ) ) || ! is_scalar( $value ) ) ) {
+                    $u['reason'] = "$field is not a text: change it with elementor.widget.update_field";
+                    return;
+                }
+                $value = $text_only ? (string) $value : $value;
             }
+            $u['old'] = AICOM_Elementor_Texts::get( $settings, $keys );
+            AICOM_Elementor_Texts::set( $settings, $keys, $value );
+            $el['settings'] = $settings;
+            $u['success']   = true;
+            $u['keys']      = $keys;
+            $u['value']     = $value;
+        } );
+        if ( ! $found ) {
+            $u['reason'] = "widget $widget_id not found in page tree";
+        }
+        return $u;
+    }
 
-            // Recurse into children
-            if ( ! empty( $el['elements'] ) ) {
-                $this->extract_texts( $el['elements'], $texts, "$path/$id" );
+    /** Runs $fn on the element with this id, wherever it is in the tree; false when there is none. */
+    private function with_element( array &$elements, string $id, callable $fn ): bool {
+        foreach ( $elements as &$el ) {
+            if ( ! is_array( $el ) ) {
+                continue;
+            }
+            if ( ( $el['id'] ?? '' ) === $id ) {
+                $fn( $el );
+                return true;
+            }
+            if ( ! empty( $el['elements'] ) && is_array( $el['elements'] ) && $this->with_element( $el['elements'], $id, $fn ) ) {
+                return true;
             }
         }
+        return false;
+    }
+
+    /** ['path' => "icon_list.2.text"] when the field named an item by its id, or the item has moved. */
+    private function path_of( array $u ): array {
+        $path = isset( $u['keys'] ) ? implode( '.', $u['keys'] ) : '';
+        return ( $path !== '' && $path !== $u['field'] ) ? [ 'path' => $path ] : [];
     }
 
     /**
-     * Recursively find widget by ID and update a field in settings.
+     * After a save: whether every change reads back as written (`verified`), and where the texts it replaced still
+     * appear on the site (a notice, AICOM_Text_Finder).
      */
-    private function update_widget_field( array &$elements, string $widget_id, string $field, $value, bool &$updated ): void {
-        foreach ( $elements as &$el ) {
-            if ( ( $el['id'] ?? '' ) === $widget_id ) {
-                $el['settings'][ $field ] = $value;
-                $updated = true;
-                return;
+    private function after_save( int $post_id, array $applied, array $key_record, array $response ): array {
+        $data     = $this->get_elementor_data( $post_id ) ?? [];
+        $verified = true;
+        $changes  = [];
+        foreach ( $applied as $u ) {
+            $stored = null;
+            $this->with_element( $data, $u['widget_id'], static function ( array &$el ) use ( $u, &$stored ) {
+                $stored = AICOM_Elementor_Texts::get( is_array( $el['settings'] ?? null ) ? $el['settings'] : [], $u['keys'] );
+            } );
+            if ( wp_json_encode( $stored ) !== wp_json_encode( $u['value'] ) ) {
+                $verified = false;
             }
-            if ( ! empty( $el['elements'] ) ) {
-                $this->update_widget_field( $el['elements'], $widget_id, $field, $value, $updated );
-                if ( $updated ) return;
+            if ( is_string( $u['old'] ) && is_string( $u['value'] ) && $u['old'] !== $u['value'] ) {
+                $changes[] = [
+                    'old'   => $u['old'],
+                    'new'   => $u['value'],
+                    'place' => [ 'where' => 'elementor', 'post_id' => $post_id, 'widget_id' => $u['widget_id'], 'field' => implode( '.', $u['keys'] ) ],
+                ];
             }
         }
+        $response['verified'] = $verified;
+        if ( ! $verified ) {
+            $response['warning'] = 'Not every change reads back as written: read the page again with elementor.page.get_texts.';
+        }
+        $notices = AICOM_Text_Finder::still_elsewhere( $changes, $key_record );
+        if ( $notices ) {
+            $response['notices'] = $notices;
+        }
+        return $response;
     }
+
 
     /**
      * Manual conditions rebuild used when Elementor Pro API is unavailable.

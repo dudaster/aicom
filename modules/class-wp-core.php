@@ -65,6 +65,17 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
             'handler'         => [ $this, 'handle_site_summary' ],
         ] );
 
+        $this->register( 'site.find_text', [
+            'class'           => 'read',
+            'required_scopes' => [ 'read.wp' ],
+            'description'     => 'Find every place a text appears on the site: pages, posts and Elementor templates (header, footer, popups) — in Elementor widgets, including texts inside lists, as field: "icon_list.0.text" — post content, titles and excerpts, menu items, widgets, the site title and tagline. Drafts too (status says so), never the trash. Each place comes with what it takes to change it: post_id + widget_id + field for elementor.page.bulk_update_texts, post_id for wp.posts.update, menu_id + item_id for wp.menus.items.update. Case doesn\'t matter, & and &amp; are the same, so is any whitespace. Call it before changing a text that may appear in more than one place (an address, a phone number, a price, a name).',
+            'input_schema'    => [
+                'text'  => [ 'type' => 'string', 'required' => true, 'description' => 'The text to find, as visitors read it: at least 3 characters.' ],
+                'limit' => [ 'type' => 'integer', 'description' => 'At most this many places (1–50, default 50).' ],
+            ],
+            'handler'         => [ $this, 'handle_find_text' ],
+        ] );
+
         $this->register( 'wp.site.info', [
             'class'           => 'discovery',
             'required_scopes' => [ 'read.wp' ],
@@ -504,6 +515,23 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
         return $this->ok( [ 'tool' => $tool ] );
     }
 
+    public function handle_find_text( array $args, array $key_record, bool $dry_run ): array {
+        $text = (string) $this->require_string( $args, 'text' );
+        if ( mb_strlen( AICOM_Text_Finder::plain( $text ) ) < 3 ) {
+            return $this->err( 'INVALID_PARAM', 'text must be at least 3 characters', 'validation_failed' );
+        }
+        $found = AICOM_Text_Finder::find( $text, [
+            'limit'        => isset( $args['limit'] ) ? (int) $args['limit'] : AICOM_Text_Finder::MAX,
+            'elementor'    => AICOM_Auth::check_scopes( $key_record, [ 'read.elementor' ] ),
+            'post_type_ok' => static function ( string $type ) use ( $key_record ): bool { return AICOM_Policy_Engine::check_post_type_allowlist( $key_record, $type ); },
+        ] );
+        $out = [ 'text' => $text, 'count' => count( $found['items'] ), 'items' => $found['items'], 'truncated' => $found['truncated'] ];
+        if ( $found['elementor_not_searched'] ) {
+            $out['not_searched'] = sprintf( '%d page(s) built with Elementor: this connection has no read.elementor scope.', $found['elementor_not_searched'] );
+        }
+        return $this->ok( $out );
+    }
+
     public function handle_site_info( array $args, array $key_record, bool $dry_run ): array {
         $theme = wp_get_theme();
         return $this->ok( [
@@ -832,16 +860,28 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
             $response['warning'] = 'Field(s) ' . implode( ', ', $mismatched ) . ' were not stored exactly as requested — check for a duplicate slug suffix, a post-type field restriction, or sanitization.';
         }
         if ( $notices ) {
-            $response['notices'] = $notices;
             // Only post_content changed, and visitors of an Elementor page don't see it.
             if ( $changed_fields === [ 'post_content' ] ) {
                 $response['visible_change'] = false;
             }
         }
 
+        // The texts it replaced, where they still appear (an Elementor page's own widgets, when it was post_content).
+        $changes = [];
+        foreach ( array_intersect( $changed_fields, [ 'post_title', 'post_content', 'post_excerpt' ] ) as $field ) {
+            if ( $post->$field !== $persisted->$field ) {
+                $changes[] = [ 'old' => $post->$field, 'new' => $persisted->$field, 'place' => [ 'where' => $field, 'post_id' => $id, 'field' => $field ] ];
+            }
+        }
+        $notices = array_merge( $notices, AICOM_Text_Finder::still_elsewhere( $changes, $key_record ) );
+        if ( $notices ) {
+            $response['notices'] = $notices;
+        }
+
         return $this->ok(
             $response,
             [ 'target_type' => 'post', 'target_id' => $id, 'summary' => $changed_fields ]
+                + ( ( $response['visible_change'] ?? true ) ? [ 'purge' => AICOM_Cache_Buster::pages_showing( $id ) ] : [] )
         );
     }
 
@@ -1466,11 +1506,20 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
             return $this->ok( [ 'dry_run' => true, 'would_set_option' => $option_name ] );
         }
 
+        $before = get_option( $option_name );
         update_option( $option_name, $option_value );
-        return $this->ok(
-            [ 'option_name' => $option_name, 'updated' => true ],
-            [ 'target_type' => 'option', 'target_id' => $option_name ]
-        );
+        $response = [ 'option_name' => $option_name, 'updated' => true ];
+        $meta     = [ 'target_type' => 'option', 'target_id' => $option_name ];
+
+        // The site title and tagline are on every page: where the old one still appears, and every cached page goes.
+        if ( in_array( $option_name, [ 'blogname', 'blogdescription' ], true ) && is_string( $before ) && $before !== get_option( $option_name ) ) {
+            $notices = AICOM_Text_Finder::still_elsewhere( [ [ 'old' => $before, 'new' => (string) get_option( $option_name ), 'place' => [ 'where' => 'site', 'field' => $option_name ] ] ], $key_record );
+            if ( $notices ) {
+                $response['notices'] = $notices;
+            }
+            $meta['purge'] = 'all';
+        }
+        return $this->ok( $response, $meta );
     }
 
     public function handle_cache_purge( array $args, array $key_record, bool $dry_run ): array {

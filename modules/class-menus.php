@@ -354,9 +354,20 @@ class AICOM_Module_Menus extends AICOM_Module_Base {
             return $this->err( 'WP_ERROR', $result->get_error_message(), 'error', 500 );
         }
 
+        // A menu is on every page: where its old label still appears, and every cached page goes.
+        $response = [ 'item_id' => $item_id, 'menu_id' => $menu_id, 'updated' => true ];
+        $label    = (string) ( wp_setup_nav_menu_item( get_post( $item_id ) )->title ?? '' );
+        $notices  = AICOM_Text_Finder::still_elsewhere(
+            (string) $current->title !== $label ? [ [ 'old' => (string) $current->title, 'new' => $label, 'place' => [ 'where' => 'menu_item', 'menu_id' => $menu_id, 'item_id' => $item_id, 'field' => 'title' ] ] ] : [],
+            $key_record
+        );
+        if ( $notices ) {
+            $response['notices'] = $notices;
+        }
+
         return $this->ok(
-            [ 'item_id' => $item_id, 'menu_id' => $menu_id, 'updated' => true ],
-            [ 'target_type' => 'nav_menu_item', 'target_id' => $item_id ]
+            $response,
+            [ 'target_type' => 'nav_menu_item', 'target_id' => $item_id, 'purge' => 'all' ]
         );
     }
 

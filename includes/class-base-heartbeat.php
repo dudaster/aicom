@@ -29,6 +29,8 @@ class AICOM_Base_Heartbeat {
         'lists.page_cap',              // list tools clamp their page size to 1..cap
         'notices',                     // notices on task results and events
         'site.notice',                 // site.notice events
+        'elementor.list_paths',        // get_texts lists texts inside lists as "icon_list.0.text"; the update tools take that path
+        'site.find_text',              // the site.find_text tool, and text.still_elsewhere notices after a text change
     ];
 
     // ── lock state ────────────────────────────────────────────────────────
