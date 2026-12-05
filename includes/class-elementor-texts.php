@@ -35,6 +35,9 @@ class AICOM_Elementor_Texts {
     /** Settings that are never text, and everything under them: a link, an icon, an image, a style. */
     const NOT_TEXT = '/(?:^|_)(?:font_family|format|css|class|classes|id|ids|type|tag|url|link|icon|image|color|animation|selector|attributes|size|align|position|width|height)$/';
 
+    /** Settings that hold no text for visitors: Elementor AI's own notes ("ai": {"generator": "websitePlanner"}). */
+    const NOT_CONTENT = [ 'ai' ];
+
     const MAX_DEPTH = 8;
 
     /**
@@ -68,7 +71,7 @@ class AICOM_Elementor_Texts {
             if ( ( $el['elType'] ?? '' ) === 'widget' ) {
                 foreach ( $settings as $k => $v ) {
                     $k = (string) $k;
-                    if ( $k === '' || $k[0] === '_' || ( in_array( $k, self::FLAT, true ) && is_string( $v ) ) ) {
+                    if ( $k === '' || $k[0] === '_' || in_array( $k, self::NOT_CONTENT, true ) || ( in_array( $k, self::FLAT, true ) && is_string( $v ) ) ) {
                         continue; // Elementor's own (_id, __globals__, __dynamic__…), or listed above
                     }
                     self::dig( $id, $type, $v, [ $k ], '', $settings, $texts, $all );
@@ -97,7 +100,7 @@ class AICOM_Elementor_Texts {
         $is_list = $val === [] || array_keys( $val ) === range( 0, count( $val ) - 1 );
         foreach ( $val as $k => $v ) {
             $k = (string) $k;
-            if ( $k === '' || $k[0] === '_' ) {
+            if ( $k === '' || $k[0] === '_' || in_array( $k, self::NOT_CONTENT, true ) ) {
                 continue;
             }
             $sub = ( $is_list && is_array( $v ) && is_string( $v['_id'] ?? null ) ) ? $v['_id'] : $item_id;

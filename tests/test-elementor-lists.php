@@ -49,7 +49,7 @@ $key = AICOM_Auth::create_key( 'Elementor Lists Test', [ 'read.wp', 'write.wp.po
 $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer ' . $key['plain_key'];
 
 $tree = [ [ 'id' => 'c000001', 'elType' => 'container', 'settings' => [ 'content_width' => 'boxed' ], 'elements' => [
-    [ 'id' => 'h000001', 'elType' => 'widget', 'widgetType' => 'heading', 'settings' => [ 'title' => 'Contact', 'title_size' => 'default', 'typography_font_family' => 'Open Sans' ], 'elements' => [] ],
+    [ 'id' => 'h000001', 'elType' => 'widget', 'widgetType' => 'heading', 'settings' => [ 'title' => 'Contact', 'title_size' => 'default', 'typography_font_family' => 'Open Sans', 'ai' => [ 'generator' => 'websitePlanner' ] ], 'elements' => [] ],
     [ 'id' => 'l000001', 'elType' => 'widget', 'widgetType' => 'icon-list', 'settings' => [ 'view' => 'traditional', 'icon_list' => [
         [ 'text' => 'Str. Lalelelor nr.114, Iași', 'selected_icon' => [ 'value' => 'fas fa-map-marker-alt', 'library' => 'fa-solid' ], 'link' => [ 'url' => 'https://maps.example.com/?q=114', 'is_external' => 'on', 'nofollow' => '', 'custom_attributes' => '' ], '_id' => 'aa11aa1' ],
         [ 'text' => '0722 111 222', 'selected_icon' => [ 'value' => 'fas fa-phone', 'library' => 'fa-solid' ], 'link' => [ 'url' => 'tel:0722111222' ], '_id' => 'bb22bb2' ],
@@ -85,8 +85,8 @@ ok( 'tabs: titles and contents', ( $t['t000001 tabs.1.tab_title']['text'] ?? '' 
 ok( 'accordion items', ( $t['a000001 tabs.0.tab_content']['text'] ?? '' ) === 'La nr.114' );
 ok( 'plain fields as before', ( $t['h000001 title'] ?? null ) === [ 'widget_id' => 'h000001', 'widget_type' => 'heading', 'field' => 'title', 'text' => 'Contact' ] );
 ok( 'a widget nobody listed: its own fields — one word, a phone, words, a label deeper in', ( $t['x000001 address_text']['text'] ?? '' ) === 'Iași' && isset( $t['x000001 phone_number'], $t['x000001 company'], $t['x000001 cta.label'] ), wp_json_encode( array_keys( $t ) ) );
-$noise = array_values( array_filter( array_keys( $t ), static fn( $k ) => preg_match( '/title_size|font_family|font_weight|selected_icon|link|view|show_title|css_classes|conditions|slides_number|content_width/', $k ) ) );
-ok( 'no settings that aren\'t text: sizes, fonts, icons, links, switches, classes, dates', ! $noise, wp_json_encode( $noise ) );
+$noise = array_values( array_filter( array_keys( $t ), static fn( $k ) => preg_match( '/title_size|font_family|ai\.|font_weight|selected_icon|link|view|show_title|css_classes|conditions|slides_number|content_width/', $k ) ) );
+ok( 'no settings that aren\'t text: Elementor AI\'s notes, sizes, fonts, icons, links, switches, classes, dates', ! $noise, wp_json_encode( $noise ) );
 $d = AICOM_Tool_Registry::get( 'elementor.page.get_texts' )['description'];
 ok( 'the descriptions say so', strpos( $d, 'icon_list.0.text' ) !== false && strpos( AICOM_Tool_Registry::get( 'elementor.page.bulk_update_texts' )['description'], 'icon_list.0.text' ) !== false
     && strpos( AICOM_Tool_Registry::get( 'elementor.widget.update_field' )['description'], 'icon_list[item_id=' ) !== false );

@@ -210,9 +210,9 @@ class AICOM_Text_Finder {
     private static function notice( string $old, array $places, bool $more ): array {
         $n = count( $places );
         if ( $n === 1 && ! $more ) {
-            return AICOM_Notices::make( 'warn', 'text.still_elsewhere', sprintf( '“%s” still appears in 1 other place: %s.', $old, self::label( $places[0] ) ) );
+            return AICOM_Notices::make( 'warn', 'text.still_elsewhere', sprintf( '“%s” still appears in 1 other place: %s. It has the same words: check that it is the same thing before changing it.', $old, self::label( $places[0] ) ) );
         }
-        $text  = sprintf( '“%s” still appears in %s%d other places, listed below. site.find_text gives each with what it takes to change it.', $old, $more ? 'at least ' : '', $n );
+        $text  = sprintf( '“%s” still appears in %s%d other places, listed below. They have the same words: check each is the same thing before changing it. site.find_text gives each with what it takes to change it.', $old, $more ? 'at least ' : '', $n );
         $items = array_map( static function ( array $i ): string { return self::label( $i ) . ': “' . $i['text'] . '”'; }, $places );
         return AICOM_Notices::make( 'warn', 'text.still_elsewhere', $text, $items );
     }
@@ -249,9 +249,10 @@ class AICOM_Text_Finder {
     // ── what changed ──────────────────────────────────────────────────────
 
     /**
-     * The old words a change replaced, a few at a time: the phrases to look for. Word by word, so two separate edits in
-     * a long text are two phrases. A phrase too weak to search alone — a bare number — takes a neighbouring word: "114"
-     * is looked for as "nr. 114"; one still too weak ("old") isn't looked for. Words only added: nothing old to look for.
+     * The old words a change replaced, each run with the unchanged word before and after it — a short text (up to 6
+     * words) whole: the phrases to look for. Word by word, so two separate edits in a long text are two phrases. A
+     * phrase still too weak to search alone — a bare number — takes more neighbours; one that stays weak ("old") isn't
+     * looked for. Words only added: nothing old to look for.
      *
      * @return string[]
      */
@@ -324,10 +325,21 @@ class AICOM_Text_Finder {
         return $runs;
     }
 
-    /** $words[$i..$j) as a phrase to look for: up to 8 words, with neighbours while it's too weak alone; null if < 3 chars. */
+    /**
+     * $words[$i..$j) as a phrase to look for, with its unchanged neighbours, so it finds the same text and not every text
+     * that shares a word (anconav.ehot.ro, 2026-12-05: "Ion Popescu" → "Ion Ionescu" looked for "Popescu" and listed
+     * Maria, Mihai and Valentin Popescu). More neighbours while it's still too weak alone; null when it stays so.
+     */
     private static function phrase( array $words, int $i, int $j ): ?string {
-        $j       = min( $j, $i + 8 );
-        $n       = count( $words );
+        $n = count( $words );
+        if ( $n <= 6 ) { // a short text is looked for whole: "Ion Popescu", not every "Popescu"
+            $i = 0;
+            $j = $n;
+        } else { // the changed words with the unchanged word on each side: "Protopopescu, nr.114, clădirea"
+            $j = min( $j, $i + 8, $n );
+            $i = max( 0, $i - 1 );
+            $j = min( $n, $j + 1 );
+        }
         $numeric = static function ( string $w ): bool { return preg_match( '/\d/', $w ) && ! preg_match( '/\p{L}/u', $w ); };
         $s       = self::trim_punct( implode( ' ', array_slice( $words, $i, $j - $i ) ) );
         for ( $k = 0; $k < 3 && ! self::specific( $s ); $k++ ) {

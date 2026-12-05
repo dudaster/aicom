@@ -77,14 +77,14 @@ $made     = [];
 
 $contact = $made[] = elementor_page( "Contact $m", 'publish', [
     'l1' . $num => [ 'icon-list', [ 'icon_list' => [
-        [ 'text' => "Str. $m nr.$num, Iași", 'selected_icon' => [ 'value' => 'fas fa-map', 'library' => 'fa-solid' ], 'link' => [ 'url' => "https://maps.example.com/?q=$num" ], '_id' => 'it11it1' ],
+        [ 'text' => "Sediul central: Str. $m nr.$num, Iași, etaj 2", 'selected_icon' => [ 'value' => 'fas fa-map', 'library' => 'fa-solid' ], 'link' => [ 'url' => "https://maps.example.com/?q=$num" ], '_id' => 'it11it1' ],
         [ 'text' => '0722 111 222', '_id' => 'it22it2' ],
     ] ] ],
     'x1' . $num => [ 'acme-card', [ 'acme_slot' => "ref-$m-$num" ] ], // a widget nobody knows, a field that doesn't read as text
 ] );
-$home    = $made[] = wp_insert_post( [ 'post_type' => 'page', 'post_title' => "Home $m", 'post_status' => 'publish', 'post_content' => "<p>Adresa:&nbsp;Str. $m\n nr.$num</p><p>Old$m Co</p><p>Tag$m line</p>" ] );
-$draft   = $made[] = wp_insert_post( [ 'post_type' => 'page', 'post_title' => "Draft Str. $m nr.$num", 'post_status' => 'draft' ] );
-$trashed = $made[] = wp_insert_post( [ 'post_type' => 'page', 'post_title' => "Trashed Str. $m nr.$num", 'post_status' => 'publish' ] );
+$home    = $made[] = wp_insert_post( [ 'post_type' => 'page', 'post_title' => "Home $m", 'post_status' => 'publish', 'post_content' => "<p>Adresa:&nbsp;Str. $m\n nr.$num, Iași</p><p>Old$m Co &amp; Partners</p><p>Tag$m line</p>" ] );
+$draft   = $made[] = wp_insert_post( [ 'post_type' => 'page', 'post_title' => "Draft Str. $m nr.$num, Iași", 'post_status' => 'draft' ] );
+$trashed = $made[] = wp_insert_post( [ 'post_type' => 'page', 'post_title' => "Trashed Str. $m nr.$num, Iași", 'post_status' => 'publish' ] );
 wp_trash_post( $trashed );
 $header  = $made[] = elementor_page( "Header $m", 'publish', [ 'hd' . $num => [ 'heading', [ 'title' => "Sună: $m 0722" ] ] ] );
 set_post_type( $header, 'elementor_library' );
@@ -93,7 +93,7 @@ wp_save_post_revision( $home ); // a revision has the same text: never listed
 $menu    = wp_create_nav_menu( "Menu $m" );
 $item    = wp_update_nav_menu_item( $menu, 0, [ 'menu-item-title' => "Old$m Co & Partners", 'menu-item-url' => 'https://example.com/', 'menu-item-status' => 'publish', 'menu-item-type' => 'custom' ] );
 $wt      = (array) $old_wt;
-$wt[990001] = [ 'title' => "Program $m", 'text' => "<p>Str. $m<br>nr.$num</p>", 'filter' => true, 'visual' => true ];
+$wt[990001] = [ 'title' => "Program $m", 'text' => "<p>Str. $m<br>nr.$num, Iași</p>", 'filter' => true, 'visual' => true ];
 update_option( 'widget_text', $wt );
 $sb      = (array) $old_sb;
 $sb['aicom-test-sidebar'] = [ 'text-990001' ];
@@ -105,7 +105,7 @@ echo "\n══ site.find_text ══\n";
 $r  = tool( 'site.find_text', [ 'text' => "STR. $m   NR.$num" ] );
 $el = of( $r, 'elementor' );
 ok( 'an Elementor list item, with what it takes to change it', count( $el ) === 1 && $el[0]['post_id'] === $contact && $el[0]['widget_id'] === "l1$num" && $el[0]['field'] === 'icon_list.0.text'
-    && $el[0]['item_id'] === 'it11it1' && $el[0]['widget_type'] === 'icon-list' && $el[0]['status'] === 'publish' && $el[0]['post_type'] === 'page' && $el[0]['text'] === "Str. $m nr.$num, Iași", wp_json_encode( $r ) );
+    && $el[0]['item_id'] === 'it11it1' && $el[0]['widget_type'] === 'icon-list' && $el[0]['status'] === 'publish' && $el[0]['post_type'] === 'page' && $el[0]['text'] === "Sediul central: Str. $m nr.$num, Iași, etaj 2", wp_json_encode( $r ) );
 $pc = of( $r, 'post_content' );
 ok( 'post content: &nbsp; and a line break are whitespace, case doesn\'t matter, HTML left out', count( $pc ) === 1 && $pc[0]['post_id'] === $home && ( $pc[0]['partial'] ?? false ) === true, wp_json_encode( $pc ) );
 ok( 'not the Elementor page\'s fallback post_content', ! array_filter( $pc, static fn( $i ) => $i['post_id'] === $contact ) );
@@ -147,30 +147,30 @@ echo "\n══ After a text change: where the old text still appears ══\n";
 as_key( $all_key );
 $sid    = (int) ( tool( 'session.open', [ 'name' => 'Still elsewhere', 'description' => 'Change texts, see where the old ones still are' ] )['session_id'] ?? 0 );
 $purged = [];
-$r      = tool( 'elementor.page.bulk_update_texts', [ 'post_id' => $contact, 'updates' => [ [ 'widget_id' => "l1$num", 'field' => 'icon_list.0.text', 'text' => "Str. $m nr. 117, Iași" ] ] ] );
+$r      = tool( 'elementor.page.bulk_update_texts', [ 'post_id' => $contact, 'updates' => [ [ 'widget_id' => "l1$num", 'field' => 'icon_list.0.text', 'text' => "Sediul central: Str. $m nr. 117, Iași, etaj 2" ] ] ] );
 $n      = said( $r, 'text.still_elsewhere' );
-ok( 'Elementor: “nr.N” still appears — Home\'s content, the draft\'s title, the widget', strpos( $n, "“nr.{$num}” still appears in" ) !== false && strpos( $n, "Home $m (page $home), content" ) !== false
+ok( 'Elementor: the changed word with its neighbours, “M nr.N, Iași”, still appears — Home\'s content, the draft\'s title, the widget', strpos( $n, "“{$m} nr.{$num}, Iași” still appears in" ) !== false && strpos( $n, "Home $m (page $home), content" ) !== false
     && strpos( $n, "(page $draft, draft), title" ) !== false && strpos( $n, 'widget text-990001 in sidebar aicom-test-sidebar' ) !== false, $n . wp_json_encode( $r['notices'] ?? null ) );
 ok( '... not the place just changed, not the trash', strpos( $n, "(page $contact)" ) === false && strpos( $n, "Trashed $m" ) === false, $n );
 ok( '... and the page\'s cache is purged, that page only', ( $r['cache_purged'] ?? null ) === [ 'WP Rocket' ] && $purged === [ $contact ], wp_json_encode( [ $r['cache_purged'] ?? null, $purged ] ) );
 ok( '... undo still complete', ( $r['undo']['complete'] ?? null ) === true, wp_json_encode( $r['undo'] ?? null ) );
 
 $purged = [];
-$r = tool( 'wp.posts.update', [ 'id' => $home, 'post_content' => "<p>Adresa: Str. $m nr. 117</p><p>Old$m Co</p><p>Tag$m line</p>" ] );
+$r = tool( 'wp.posts.update', [ 'id' => $home, 'post_content' => "<p>Adresa: Str. $m nr. 117, Iași</p><p>Old$m Co &amp; Partners</p><p>Tag$m line</p>" ] );
 $n = said( $r, 'text.still_elsewhere' );
-ok( 'wp.posts.update: the old words, a few — “nr.N” — still in the draft\'s title and the widget', strpos( $n, "“nr.{$num}” still appears in" ) !== false && strpos( $n, "(page $draft, draft), title" ) !== false && strpos( $n, "(page $home)" ) === false, $n );
+ok( 'wp.posts.update: the same phrase still in the draft\'s title and the widget', strpos( $n, "“{$m} nr.{$num}, Iași” still appears in" ) !== false && strpos( $n, "(page $draft, draft), title" ) !== false && strpos( $n, "(page $home)" ) === false, $n );
 ok( '... cache of that page purged', $purged === [ $home ], wp_json_encode( $purged ) );
 
 $purged = [];
 $r = tool( 'wp.menus.items.update', [ 'menu_id' => $menu, 'item_id' => $item, 'title' => "New$m Co & Partners" ] );
 $n = said( $r, 'text.still_elsewhere' );
-ok( 'wp.menus.items.update: “OldM” still on Home', strpos( $n, "“Old{$m}” still appears in 1 other place: Home $m (page $home), content." ) !== false, $n . wp_json_encode( $r ) );
+ok( 'wp.menus.items.update: the whole old label still on Home', strpos( $n, "“Old{$m} Co & Partners” still appears in 1 other place: Home $m (page $home), content." ) !== false, $n . wp_json_encode( $r ) );
 ok( '... a menu is on every page: the whole cache', $purged === [ 'all' ] && ( $r['cache_purged'] ?? null ) === [ 'WP Rocket' ], wp_json_encode( $purged ) );
 
 $purged = [];
 $r = tool( 'wp.options.set', [ 'option_name' => 'blogdescription', 'option_value' => 'Slogan line', 'confirm' => true ] );
 $n = said( $r, 'text.still_elsewhere' );
-ok( 'wp.options.set blogdescription: “TagM” still on Home', strpos( $n, "“Tag{$m}” still appears in 1 other place: Home $m (page $home), content." ) !== false, $n . wp_json_encode( $r ) );
+ok( 'wp.options.set blogdescription: the whole old tagline still on Home', strpos( $n, "“Tag{$m} line” still appears in 1 other place: Home $m (page $home), content." ) !== false, $n . wp_json_encode( $r ) );
 ok( '... the whole cache', $purged === [ 'all' ] );
 
 $purged = [];
@@ -187,12 +187,12 @@ tool( 'session.close', [] );
 
 echo "\n══ What changed, in a few words ══\n";
 $p = static fn( $a, $b ) => AICOM_Text_Finder::changed_phrases( $a, $b );
-ok( 'a house number: "nr.114"', $p( 'Str. Lalelelor nr.114, Iași', 'Str. Lalelelor nr. 117, Iași' ) === [ 'nr.114' ] );
-ok( 'a bare number takes the word before: "nr. 114"', $p( 'Str. Lalelelor nr. 114, Iași', 'Str. Lalelelor nr. 117, Iași' ) === [ 'nr. 114' ] );
-ok( 'a phone: the whole number', $p( 'Tel 0722 111 222', 'Tel 0722 111 333' ) === [ '0722 111 222' ], wp_json_encode( $p( 'Tel 0722 111 222', 'Tel 0722 111 333' ) ) );
-ok( 'two edits far apart: two phrases', $p( 'Adresa noastră este nr.114 și telefonul este 0722 111 222 mereu', 'Adresa noastră este nr.117 și telefonul este 0744 111 222 mereu' ) === [ 'nr.114', '0722 111' ], wp_json_encode( $p( 'Adresa noastră este nr.114 și telefonul este 0722 111 222 mereu', 'Adresa noastră este nr.117 și telefonul este 0744 111 222 mereu' ) ) );
+ok( 'a short text is looked for whole', $p( 'Ion Popescu', 'Ion Ionescu' ) === [ 'Ion Popescu' ] && $p( 'Str. Lalelelor nr.114, Iași', 'Str. Lalelelor nr. 117, Iași' ) === [ 'Str. Lalelelor nr.114, Iași' ] && $p( 'Tel 0722 111 222', 'Tel 0722 111 333' ) === [ 'Tel 0722 111 222' ] );
+ok( 'a longer one: the changed words with the unchanged word on each side', $p( 'Sediu: Str. Protopopescu, nr.114, clădirea B, etaj 2', 'Sediu: Str. Protopopescu, nr. 117, clădirea B, etaj 2' ) === [ 'Protopopescu, nr.114, clădirea' ], wp_json_encode( $p( 'Sediu: Str. Protopopescu, nr.114, clădirea B, etaj 2', 'Sediu: Str. Protopopescu, nr. 117, clădirea B, etaj 2' ) ) );
+ok( 'two edits far apart: two phrases', $p( 'Adresa noastră este nr.114 și telefonul este 0722 111 222 mereu', 'Adresa noastră este nr.117 și telefonul este 0744 111 222 mereu' ) === [ 'este nr.114 și', 'este 0722 111' ], wp_json_encode( $p( 'Adresa noastră este nr.114 și telefonul este 0722 111 222 mereu', 'Adresa noastră este nr.117 și telefonul este 0744 111 222 mereu' ) ) );
 ok( 'words only added, or only the case changed: nothing to look for', $p( 'Despre noi', 'Despre noi și echipa' ) === [] && $p( 'Despre Noi', 'despre noi' ) === [] );
 ok( 'a word too short to tell ("old" is in "bold"): not looked for', $p( 'old', 'new text' ) === [] && $p( 'Old Co', 'New Co' ) === [ 'Old Co' ], wp_json_encode( $p( 'Old Co', 'New Co' ) ) );
+ok( 'the notice says to check before changing', strpos( $n, 'check' ) !== false, $n );
 
 // Cleanup
 foreach ( $made as $id ) {
