@@ -3,7 +3,7 @@ Contributors: dudaster
 Tags: mcp, ai, automation, rest-api, ai-agent
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 3.26.0
+Stable tag: 3.27.0
 Requires PHP: 7.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -190,6 +190,13 @@ You can pause or disconnect at any time from the AICOMBase page; disconnecting s
 7. **Welcome wizard** — Two questions to get started: which AI you use (or AICOMBase), and what it should be allowed to do.
 
 == Changelog ==
+
+= 3.27.0 =
+
+* New: on Elementor pages, AI now reads and changes the texts inside lists too: icon lists, tabs, accordions, slides, form fields, and widgets from other plugins. Only that text changes; icons and links stay as they are. Before, an address kept in an Icon List was invisible to it.
+* New: the site.find_text tool finds every place a text appears: Elementor pages and templates, post content and titles, menus, widgets, the site title and tagline. It reads only where content is kept, never other settings.
+* New: after AI changes a text, AICOM says where the old text still appears, so the same address or phone number isn't left behind on another page.
+* Improved: after a change visitors see, the page cache is cleared by itself, for that page where the cache plugin allows it.
 
 = 3.26.0 =
 
@@ -625,6 +632,9 @@ You can pause or disconnect at any time from the AICOMBase page; disconnecting s
 * Admin UI: Dashboard, API Keys, Audit Logs, Safety, Modules, Backups pages
 
 == Upgrade Notice ==
+
+= 3.27.0 =
+AI now reads and changes Elementor texts inside lists (icon lists, tabs, accordions), and tells you where an old text still appears.
 
 = 3.26.0 =
 Deleting a user can now be undone, and Restore session lists what a plugin's undo left as it was.
