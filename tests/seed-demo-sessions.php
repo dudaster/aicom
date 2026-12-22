@@ -1,7 +1,7 @@
 <?php
 /**
  * Seeds demo sessions for UI preview.
- * Run: docker compose exec -T wp php wp-content/plugins/aicom/tests/seed-demo-sessions.php --allow-root
+ * Run: docker compose exec -T wp php /aicom-tests/seed-demo-sessions.php --allow-root
  */
 if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 

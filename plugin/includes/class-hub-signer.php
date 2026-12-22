@@ -7,7 +7,7 @@
  * never match. Do not "improve" the canonical format — change requires
  * a coordinated update in both plugins.
  *
- * Wire contract: ../MANAGEMENT-CHANNEL.md
+ * Wire contract: docs/MANAGEMENT-CHANNEL.md, in the repository
  */
 defined( 'ABSPATH' ) || exit;
 

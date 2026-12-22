@@ -7,7 +7,7 @@
  * Offline: never contacts AICOMBase (the fake connection is pinned to a closed port) and
  * snapshots/restores any real connection state, so it is safe to run on a paired site.
  *
- * Run: docker compose exec -T wp php /var/www/html/wp-content/plugins/aicom/tests/test-base-connector.php --allow-root
+ * Run: docker compose exec -T wp php /aicom-tests/test-base-connector.php --allow-root
  */
 if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 

@@ -1,7 +1,7 @@
 <?php
 /**
  * Test: 3 sessions (create / update / delete) + backup restore verification.
- * Run: docker compose exec -T wp php wp-content/plugins/aicom/tests/test-session-backup-restore.php --allow-root
+ * Run: docker compose exec -T wp php /aicom-tests/test-session-backup-restore.php --allow-root
  */
 if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 

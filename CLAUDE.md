@@ -1,8 +1,16 @@
 # AICOM Local — agent notes
 
+## Layout
+
+- `plugin/` — what ships to WordPress.org and staging, and nothing else. Code paths below are inside it.
+- `tests/` — command line only, mounted at `/aicom-tests` in the container, outside the web folder:
+  `docker compose exec -T wp php -d opcache.jit=0 -d memory_limit=1024M /aicom-tests/smoke.php`
+- `docs/` — internal notes and wire contracts.
+- `release.sh` — checks `plugin/` and copies it to the SVN trunk; it never commits.
+
 ## Cross-plugin channel
 
-**`MANAGEMENT-CHANNEL.md`** in this folder is the wire contract with AICOM Hub
+**`docs/MANAGEMENT-CHANNEL.md`** is the wire contract with AICOM Hub
 (`~/projects/aicomhub/aicomhub`). Both sides are implemented (May 2026) —
 read that doc before changing anything signed, the bytes are shared with the
 Hub plugin and any mismatch breaks pairing/sync silently.
@@ -25,6 +33,6 @@ management actions here.
 
 ## AICOMBase connector (v3.17.0)
 
-**`AICOMBASE-CONNECTOR.md`** documents the optional connector to AICOMBase
+**`docs/AICOMBASE-CONNECTOR.md`** documents the optional connector to AICOMBase
 (`~/Projects/aicombase`, wire contract `docs/PROTOCOL.md`). Code: `includes/class-base-*.php`,
 `admin/pages/base.php`. Tests: `tests/test-base-connector.php`.

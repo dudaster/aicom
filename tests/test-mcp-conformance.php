@@ -3,7 +3,7 @@
  * AICOM MCP conformance test suite — content field, gate-vs-tool error split,
  * integer gate-error codes, idempotency, protocolVersion negotiation.
  *
- * Run: docker compose exec -T wp php /var/www/html/wp-content/plugins/aicom/tests/test-mcp-conformance.php
+ * Run: docker compose exec -T wp php /aicom-tests/test-mcp-conformance.php
  */
 if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 

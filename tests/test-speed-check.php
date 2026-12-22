@@ -5,7 +5,7 @@
  * Measures the local site for real, through its web server: loopbacks go to http://localhost/ inside the container.
  * Adds two small plugins for the time of the test (they do nothing in anyone else's request) and restores everything.
  *
- * Run: docker compose exec -T wp php /var/www/html/wp-content/plugins/aicom/tests/test-speed-check.php --allow-root
+ * Run: docker compose exec -T wp php /aicom-tests/test-speed-check.php --allow-root
  */
 if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 define( 'DOING_AJAX', true );

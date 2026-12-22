@@ -155,7 +155,7 @@ values from every outgoing body (mirrors AICOMBase's `lib/protocol/secrets.ts`).
 
 ## Tests
 ```
-docker compose exec -T wp php wp-content/plugins/aicom/tests/test-base-connector.php --allow-root
+docker compose exec -T wp php /aicom-tests/test-base-connector.php --allow-root
 ```
 Offline (fake connection pinned to a closed port; real state is snapshotted/restored). Covers canonicalisation,
 token verification (valid/expired/wrong aud/iss/lifetime/forged/tampered/replayed), scope escalation, event queue,

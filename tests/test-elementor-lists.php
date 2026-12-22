@@ -5,7 +5,7 @@
  * Live on puzzleeducenter.ro: the Contact page's address was an item of an Icon List, get_texts didn't list it, and
  * the AI changed the address on Home only. Now get_texts lists every text of a widget — inside lists, deeper settings,
  * a widget nobody listed — with its path ("icon_list.0.text"), and the update tools change only that value.
- * Run: docker compose exec -T wp php wp-content/plugins/aicom/tests/test-elementor-lists.php
+ * Run: docker compose exec -T wp php /aicom-tests/test-elementor-lists.php
  */
 if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 

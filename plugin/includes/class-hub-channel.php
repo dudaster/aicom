@@ -10,7 +10,7 @@
  *   3. Outbound sync push — batched, signed heartbeat + audit events that
  *      this Local site sends back to every paired Hub.
  *
- * Wire contract: ../MANAGEMENT-CHANNEL.md (kept in sync — same path on disk).
+ * Wire contract: docs/MANAGEMENT-CHANNEL.md, in the repository.
  */
 defined( 'ABSPATH' ) || exit;
 

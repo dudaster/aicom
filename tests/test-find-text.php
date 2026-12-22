@@ -5,7 +5,7 @@
  * site.find_text finds a text where the site keeps it — Elementor widgets (inside lists too), post content, titles,
  * menu items, widgets, the site title and tagline — and a text change says where the old text still appears
  * (text.still_elsewhere). A change visitors see purges its cached pages.
- * Run: docker compose exec -T wp php wp-content/plugins/aicom/tests/test-find-text.php
+ * Run: docker compose exec -T wp php /aicom-tests/test-find-text.php
  */
 if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 

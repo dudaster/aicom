@@ -10,7 +10,7 @@
  * Then the journal's own rules: a person's later edit is kept, a dry run that writes is put back and refused, and what
  * it can't follow (another table, an email) makes the undo incomplete with the reason.
  *
- * Run: docker compose exec -T wp php -d opcache.jit=0 -d memory_limit=512M wp-content/plugins/aicom/tests/test-undo-journal.php --allow-root
+ * Run: docker compose exec -T wp php -d opcache.jit=0 -d memory_limit=512M /aicom-tests/test-undo-journal.php --allow-root
  * One case, with the differing rows in full: add -e UNDO_CASE=wp.terms.delete after `exec`.
  */
 if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web

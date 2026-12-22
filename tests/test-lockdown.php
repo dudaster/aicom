@@ -6,7 +6,7 @@
  * and a signed-in customer's WooCommerce Store API cart were refused with 403.
  *
  * Calls the gate directly; changes no options. Run:
- *   docker compose exec -T wp php -d opcache.jit=0 /var/www/html/wp-content/plugins/aicom/tests/test-lockdown.php
+ *   docker compose exec -T wp php -d opcache.jit=0 /aicom-tests/test-lockdown.php
  */
 if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 

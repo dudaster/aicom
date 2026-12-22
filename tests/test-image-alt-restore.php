@@ -3,7 +3,7 @@
  * Test: setting an image's alt text inside a session is backed up and can be undone by restoring the session —
  * including when the image had NO alt text before (live football.ehot.ro, 2026-10-01: a11y.set_image_alt was
  * non-reversible, so an AI fix of 8 alt texts couldn't be undone).
- * Run: docker compose exec -T wp php wp-content/plugins/aicom/tests/test-image-alt-restore.php --allow-root
+ * Run: docker compose exec -T wp php /aicom-tests/test-image-alt-restore.php --allow-root
  */
 if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 

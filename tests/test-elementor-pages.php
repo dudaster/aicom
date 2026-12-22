@@ -6,7 +6,7 @@
  * twice, both "verified", and visitors still saw the old one — the page is built with Elementor. Now the post tools say
  * so (built_with, a notice, visible_change: false), a write of _elementor_data drops the page's Elementor caches, and
  * wp.meta.set no longer calls & stored as &amp; a failed write.
- * Run: docker compose exec -T wp php wp-content/plugins/aicom/tests/test-elementor-pages.php --allow-root
+ * Run: docker compose exec -T wp php /aicom-tests/test-elementor-pages.php --allow-root
  */
 if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 

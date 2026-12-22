@@ -4,7 +4,7 @@
  * Restore session puts it back — or removes it when the post had none — and the call reports undo.complete
  * (AICOMBase, 2026-11-24: a featured image was approved and only the report said it couldn't be undone).
  * Also: id 0 removes the featured image, and that is undone the same way.
- * Run: docker compose exec -T wp php wp-content/plugins/aicom/tests/test-featured-image-restore.php --allow-root
+ * Run: docker compose exec -T wp php /aicom-tests/test-featured-image-restore.php --allow-root
  */
 if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 

@@ -2,7 +2,7 @@
 /**
  * AICOM smoke test suite — full CRUD round-trips across all core modules.
  *
- * Run: docker compose exec -T wp php /var/www/html/wp-content/plugins/aicom/tests/smoke.php --allow-root
+ * Run: docker compose exec -T wp php /aicom-tests/smoke.php --allow-root
  */
 if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 
