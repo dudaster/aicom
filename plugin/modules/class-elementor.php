@@ -433,7 +433,7 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
             return $this->err( 'WP_ERROR', $new_id->get_error_message(), 'error', 500 );
         }
 
-        update_post_meta( $new_id, '_elementor_data', $elementor_data );
+        update_post_meta( $new_id, '_elementor_data', wp_slash( $elementor_data ) ); // WordPress unslashes what it is given
         update_post_meta( $new_id, '_elementor_edit_mode', $edit_mode );
         update_post_meta( $new_id, '_wp_page_template', $page_template );
         delete_post_meta( $new_id, '_elementor_css' ); // force fresh CSS generation

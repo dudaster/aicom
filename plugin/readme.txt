@@ -196,6 +196,8 @@ You can pause or disconnect at any time from the AICOMBase page; disconnecting s
 
 * New: what an AI does with a higher risk than usual is marked for review in AICOM → Activity, on the action and on its session, with the reason: a script or iframe added, an account that can manage the site, an important setting, a file that can hold code, many deletions. Nothing is stopped for it; Undo works as before.
 * Changed: creating, changing or deleting users who can manage the site (administrators, editors, shop managers) needs the "manage.roles" permission on the API key and a confirmation. Other users work as before.
+* Changed: wc.settings.get and wc.settings.set work only with WooCommerce settings (names that start with woocommerce_). For other settings there are wp.options.get and wp.options.set.
+* Fixed: a page copied with elementor.page.create_from_template could not be read when its texts had quotes or HTML attributes. The same for a post put back from a snapshot.
 * Changed: scripts and iframes in Elementor and custom fields are saved again without an extra permission. The "Write HTML with scripts and iframes" permission from 3.28.0 is gone.
 
 = 3.28.0 =

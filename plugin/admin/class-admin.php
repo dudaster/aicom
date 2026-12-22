@@ -1422,12 +1422,12 @@ class AICOM_Admin {
 
                 if ( $exists ) {
                     $post_data['ID'] = $original_id;
-                    wp_update_post( $post_data );
+                    wp_update_post( wp_slash( $post_data ) ); // WordPress unslashes what it is given
                 } else {
                     // Re-insert with the original ID via import_id (wp_insert_post INSERT branch).
                     unset( $post_data['ID'] );
                     $post_data['import_id'] = $original_id;
-                    wp_insert_post( $post_data );
+                    wp_insert_post( wp_slash( $post_data ) );
                     $post_data['ID'] = $original_id; // restore for meta/terms below
                 }
 
@@ -1438,7 +1438,7 @@ class AICOM_Admin {
                         if ( is_string( $val ) && preg_match( '/^[OC]:\d+:/', $val ) ) {
                             continue;
                         }
-                        add_post_meta( $original_id, $key, maybe_unserialize( $val ) );
+                        add_post_meta( $original_id, $key, wp_slash( maybe_unserialize( $val ) ) );
                     }
                 }
                 // Meta the session created (absent at backup time) is removed — e.g. an alt text added to an image that had none.

@@ -328,7 +328,7 @@ class AICOM_Module_Backup extends AICOM_Module_Base {
             $post_data = $payload['post'];
             $post_data['ID'] = $post_id;
             unset( $post_data['post_modified'], $post_data['post_modified_gmt'] );
-            wp_update_post( $post_data );
+            wp_update_post( wp_slash( $post_data ) ); // WordPress unslashes what it is given
         }
 
         // Restore meta
@@ -340,7 +340,7 @@ class AICOM_Module_Backup extends AICOM_Module_Base {
                     if ( is_string( $val ) && preg_match( '/^[OC]:\d+:/', $val ) ) {
                         continue;
                     }
-                    add_post_meta( $post_id, $meta_key, maybe_unserialize( $val ) );
+                    add_post_meta( $post_id, $meta_key, wp_slash( maybe_unserialize( $val ) ) );
                 }
             }
         }

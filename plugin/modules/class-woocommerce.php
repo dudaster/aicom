@@ -204,7 +204,7 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
             'class'           => 'read',
             'required_scopes' => [ 'read.woocommerce' ],
             'dependency'      => $dep,
-            'description'     => 'Get a WooCommerce setting value (allowlist enforced).',
+            'description'     => 'Get a WooCommerce setting value. Only settings whose name starts with woocommerce_.',
             'input_schema'    => [
                 'key' => [ 'type' => 'string', 'required' => true ],
             ],
@@ -216,7 +216,7 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
             'required_scopes'  => [ $rs . '.settings' ],
             'dependency'       => $dep,
             'requires_confirm' => true,
-            'description'      => 'Set a WooCommerce setting value (requires confirm=true, allowlist enforced).',
+            'description'      => 'Set a WooCommerce setting value (requires confirm=true). Only settings whose name starts with woocommerce_.',
             'input_schema'     => [
                 'key'     => [ 'type' => 'string', 'required' => true ],
                 'value'   => [ 'description' => 'New value for the setting.' ],
@@ -561,6 +561,11 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
             return $this->err( 'MISSING_PARAM', 'Parameter key is required', 'validation_failed' );
         }
 
+        $denied = $this->not_a_store_setting( $key );
+        if ( $denied ) {
+            return $denied;
+        }
+
         if ( ! AICOM_Policy_Engine::check_option_allowlist( $key_record, $key ) ) {
             return $this->err( 'DENIED_ALLOWLIST', "Option not in allowlist: $key", 'denied_allowlist', 403 );
         }
@@ -577,6 +582,11 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
             return $this->err( 'MISSING_PARAM', 'Parameter key is required', 'validation_failed' );
         }
 
+        $denied = $this->not_a_store_setting( $key );
+        if ( $denied ) {
+            return $denied;
+        }
+
         if ( ! AICOM_Policy_Engine::check_option_allowlist( $key_record, $key ) ) {
             return $this->err( 'DENIED_ALLOWLIST', "Option not in allowlist: $key", 'denied_allowlist', 403 );
         }
@@ -587,6 +597,14 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
 
         update_option( $key, $value );
         return $this->ok( [ 'key' => $key, 'updated' => true ], [ 'target_type' => 'wc_setting', 'target_id' => $key ] );
+    }
+
+    /** The refusal for an option that isn't WooCommerce's, or null. */
+    private function not_a_store_setting( string $key ): ?array {
+        if ( strpos( $key, 'woocommerce_' ) === 0 ) {
+            return null;
+        }
+        return $this->err( 'DENIED_SETTING', "\"$key\" isn't a WooCommerce setting, and this tool works only with those: their names start with woocommerce_, for example woocommerce_currency. For other site settings use wp.options.get and wp.options.set, if the API key has that permission.", 'validation_failed', 403 );
     }
 
     // ── Private Helpers ───────────────────────────────────────────────────
