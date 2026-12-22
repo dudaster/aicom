@@ -685,6 +685,10 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
         }
 
         $post_type = sanitize_key( $args['post_type'] ?? 'post' );
+        if ( ! AICOM_Policy_Engine::is_content_type( $post_type ) ) {
+            return $this->err( 'DENIED_POST_TYPE', 'This post type is not content the post tools can write: ' . $post_type, 'validation_failed', 403 );
+        }
+
         if ( ! AICOM_Policy_Engine::check_post_type_allowlist( $key_record, $post_type ) ) {
             return $this->err( 'DENIED_ALLOWLIST', "Post type not in allowlist: $post_type", 'denied_allowlist', 403 );
         }
@@ -785,6 +789,10 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
 
         if ( ! AICOM_Policy_Engine::check_post_type_allowlist( $key_record, $post->post_type ) ) {
             return $this->err( 'DENIED_ALLOWLIST', 'Post type not in allowlist', 'denied_allowlist', 403 );
+        }
+
+        if ( ! AICOM_Policy_Engine::is_content_type( $post->post_type ) ) {
+            return $this->err( 'DENIED_POST_TYPE', 'This post type is not content the post tools can write: ' . $post->post_type, 'validation_failed', 403 );
         }
 
         $notices = $this->builder_notices( $id, $args );
@@ -1317,8 +1325,10 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
             return $this->err( 'DENIED_ALLOWLIST', "Meta key not in allowlist: $meta_key", 'denied_allowlist', 403 );
         }
 
+        $meta_value = AICOM_Html::clean( $meta_value, $key_record, get_post_meta( $post_id, $meta_key, true ), $filtered, (string) $meta_key );
+
         if ( $dry_run ) {
-            return $this->ok( [ 'dry_run' => true, 'would_set' => [ 'post_id' => $post_id, 'meta_key' => $meta_key ] ] );
+            return $this->ok( [ 'dry_run' => true, 'would_set' => [ 'post_id' => $post_id, 'meta_key' => $meta_key ] ] + ( $filtered ? [ 'notices' => [ AICOM_Html::notice() ] ] : [] ) );
         }
 
         // wp_slash() counteracts update_post_meta's internal wp_unslash(), preserving backslashes in JSON strings
@@ -1341,6 +1351,9 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
         ];
         if ( ! $verified ) {
             $response['warning'] = "Meta key '$meta_key' does not match the requested value after the write.";
+        }
+        if ( $filtered ) {
+            $response['notices'] = [ AICOM_Html::notice() ];
         }
 
         return $this->ok( $response, [ 'target_type' => 'post_meta', 'target_id' => $post_id ] );
@@ -1373,8 +1386,13 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
             return $this->err( 'DENIED_ALLOWLIST', 'Meta keys not in allowlist: ' . implode( ', ', $denied ), 'denied_allowlist', 403 );
         }
 
+        $filtered = false;
+        foreach ( $meta as $key => $value ) {
+            $meta[ $key ] = AICOM_Html::clean( $value, $key_record, get_post_meta( $post_id, $key, true ), $filtered, (string) $key );
+        }
+
         if ( $dry_run ) {
-            return $this->ok( [ 'dry_run' => true, 'would_set' => array_keys( $meta ) ] );
+            return $this->ok( [ 'dry_run' => true, 'would_set' => array_keys( $meta ) ] + ( $filtered ? [ 'notices' => [ AICOM_Html::notice() ] ] : [] ) );
         }
 
         foreach ( $meta as $key => $value ) {
@@ -1403,6 +1421,9 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
         ];
         if ( ! $verified ) {
             $response['warning'] = 'Key(s) ' . implode( ', ', $mismatched ) . ' do not match the requested value after the write.';
+        }
+        if ( $filtered ) {
+            $response['notices'] = [ AICOM_Html::notice() ];
         }
 
         return $this->ok( $response, [ 'target_type' => 'post_meta', 'target_id' => $post_id ] );

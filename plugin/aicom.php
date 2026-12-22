@@ -248,6 +248,7 @@ function aicom_boot(): void {
     }
     add_action( 'aicom_expire_keys',      function() { AICOM_Sessions::close_stale( 2 ); } );
     add_action( 'aicom_cleanup_backups',  [ 'AICOM_Admin', 'run_backup_cleanup' ] );
+    add_action( 'aicom_cleanup_backups',  [ 'AICOM_Audit_Logger', 'cleanup' ] );
     add_action( 'aicom_hub_sync',         [ 'AICOM_Hub_Channel', 'cron_push_all' ] );
     add_action( 'aicom_hub_nonce_gc',     [ 'AICOM_Hub_Pairing', 'gc_nonces' ] );
     add_action( 'aicom_idempotency_gc',   [ 'AICOM_Idempotency', 'gc' ] );

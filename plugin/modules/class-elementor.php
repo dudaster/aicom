@@ -192,13 +192,13 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
             return $this->err( 'NOT_FOUND', "No Elementor data for post $post_id", 'error', 404 );
         }
 
-        $u = $this->apply_update( $data, $widget_id, $field, $item_id, $value, false );
+        $u = $this->apply_update( $data, $widget_id, $field, $item_id, $value, false, $key_record );
         if ( ! $u['success'] ) {
             return $this->err( 'NOT_FOUND', ucfirst( $u['reason'] ), 'error', 404 );
         }
 
         if ( $dry_run ) {
-            return $this->ok( [ 'dry_run' => true, 'would_update' => [ 'widget_id' => $widget_id, 'field' => $u['path'] ] ] );
+            return $this->ok( [ 'dry_run' => true, 'would_update' => [ 'widget_id' => $widget_id, 'field' => implode( '.', $u['keys'] ) ] ] + self::filtered_notice( [ $u ] ) );
         }
 
         $saved = $this->save_elementor_data( $post_id, $data );
@@ -206,7 +206,7 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
             return $this->err( 'ENCODE_ERROR', "Failed to JSON-encode Elementor data for post $post_id — data not saved", 'error' );
         }
 
-        $response = $this->after_save( $post_id, [ $u ], $key_record, [ 'post_id' => $post_id, 'widget_id' => $widget_id, 'field' => $field ] + $this->path_of( $u ) + [ 'updated' => true ] );
+        $response = self::filtered_notice( [ $u ], $this->after_save( $post_id, [ $u ], $key_record, [ 'post_id' => $post_id, 'widget_id' => $widget_id, 'field' => $field ] + $this->path_of( $u ) + [ 'updated' => true ] ) );
         return $this->ok(
             $response,
             [ 'target_type' => 'elementor_widget', 'target_id' => $post_id, 'purge' => AICOM_Cache_Buster::pages_showing( $post_id ) ]
@@ -241,7 +241,7 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
                 continue;
             }
 
-            $u         = $this->apply_update( $data, $widget_id, $field, $item_id, $value, true );
+            $u         = $this->apply_update( $data, $widget_id, $field, $item_id, $value, true, $key_record );
             $results[] = [ 'widget_id' => $widget_id, 'field' => $field ] + $this->path_of( $u ) + [ 'success' => $u['success'] ] + ( $u['success'] ? [] : [ 'reason' => $u['reason'] ] );
             if ( $u['success'] ) {
                 $applied[] = $u;
@@ -258,6 +258,7 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
             $response = $this->after_save( $post_id, $applied, $key_record, $response );
             $purge    = [ 'purge' => AICOM_Cache_Buster::pages_showing( $post_id ) ];
         }
+        $response = self::filtered_notice( $applied, $response );
 
         return $this->ok(
             $response,
@@ -592,9 +593,9 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
      *
      * @return array{widget_id:string,field:string,success:bool,reason?:string,keys?:array,old?:mixed,value?:mixed}
      */
-    private function apply_update( array &$data, string $widget_id, string $field, string $item_id, $value, bool $text_only ): array {
+    private function apply_update( array &$data, string $widget_id, string $field, string $item_id, $value, bool $text_only, array $key_record ): array {
         $u     = [ 'widget_id' => $widget_id, 'field' => $field, 'success' => false ];
-        $found = $this->with_element( $data, $widget_id, static function ( array &$el ) use ( &$u, $field, $item_id, $value, $text_only ) {
+        $found = $this->with_element( $data, $widget_id, static function ( array &$el ) use ( &$u, $field, $item_id, $value, $text_only, $key_record ) {
             $settings = is_array( $el['settings'] ?? null ) ? $el['settings'] : [];
             if ( ! AICOM_Elementor_Texts::is_path( $field ) ) {
                 $keys = [ $field ];
@@ -611,6 +612,7 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
                 $value = $text_only ? (string) $value : $value;
             }
             $u['old'] = AICOM_Elementor_Texts::get( $settings, $keys );
+            $value    = AICOM_Html::clean( $value, $key_record, $u['old'], $u['filtered'], implode( '.', $keys ) );
             AICOM_Elementor_Texts::set( $settings, $keys, $value );
             $el['settings'] = $settings;
             $u['success']   = true;
@@ -621,6 +623,14 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
             $u['reason'] = "widget $widget_id not found in page tree";
         }
         return $u;
+    }
+
+    /** The notice for changes whose HTML was cleaned, added to those $response has. */
+    private static function filtered_notice( array $updates, array $response = [] ): array {
+        if ( array_filter( array_column( $updates, 'filtered' ) ) ) {
+            $response['notices'] = array_merge( $response['notices'] ?? [], [ AICOM_Html::notice() ] );
+        }
+        return $response;
     }
 
     /** Runs $fn on the element with this id, wherever it is in the tree; false when there is none. */

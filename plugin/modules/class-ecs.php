@@ -800,8 +800,8 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 			return $this->err( 'INVALID_PARAM', 'source must be one of: ' . implode( ', ', $valid_sources ), 'validation_failed' );
 		}
 
-		$source_config = isset( $args['source_config'] ) ? (array) $args['source_config'] : [];
-		$mapping       = isset( $args['mapping'] )       ? (array) $args['mapping']       : [];
+		$source_config = isset( $args['source_config'] ) ? AICOM_Html::clean( (array) $args['source_config'], $key_record ) : [];
+		$mapping       = isset( $args['mapping'] )       ? AICOM_Html::clean( (array) $args['mapping'], $key_record )       : [];
 
 		$binding_key = $element_id . ':' . $control_key;
 		$binding     = [

@@ -197,6 +197,12 @@ You can pause or disconnect at any time from the AICOMBase page; disconnecting s
 * New, for sites connected to AICOMBase: when the site is slow, AICOMBase can ask which plugins take the time. AICOM loads your home page up to three times and sends plugin and theme names with their timings, never content or visitor data. You can turn it off on the AICOM → AICOMBase page. The External services section lists what is sent.
 * Fixed: inspections for AICOMBase reported OPcache as missing even when it was on.
 * Improved: stricter file name checks for uploads.
+* Changed: giving or changing a role that can manage the site or write scripts (administrator, editor, shop manager), and editing or deleting a user who has one, now also needs the manage.roles permission and a confirmation.
+* Changed: the WooCommerce settings tools work with a fixed list of store settings. Payment settings and credentials are out of reach.
+* Changed: scripts, iframes, forms and event handlers are taken out of the HTML AI writes in Elementor widgets and custom fields, unless the key has the new "Write HTML with scripts and iframes" permission. What is already on the page stays.
+* Changed: the post tools write content only, not templates, menus, Customizer changes or code snippets.
+* Improved: at most 20 requests in one batch, and repeated refused requests are logged once a minute, with their number.
+* New: log entries older than 180 days are deleted daily (30 days for refused requests without a key). The aicom_log_retention_days filter changes this; 0 keeps everything.
 
 = 3.27.1 =
 
@@ -645,7 +651,7 @@ You can pause or disconnect at any time from the AICOMBase page; disconnecting s
 == Upgrade Notice ==
 
 = 3.28.0 =
-For sites connected to AICOMBase: it can now tell which plugins make a slow site slow. You can turn this off on the AICOMBase page.
+For sites connected to AICOMBase: it can now tell which plugins make a slow site slow. You can turn this off on the AICOMBase page. Some tools now need an extra permission: see the changelog. Updating is recommended.
 
 = 3.27.1 =
 Security hardening; updating is recommended.

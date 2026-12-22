@@ -26,6 +26,9 @@ defined( 'ABSPATH' ) || exit;
  */
 class AICOM_Tool_Router {
 
+    /** Requests in one JSON-RPC batch. */
+    private const MAX_BATCH = 20;
+
     /** Session ID of the active session for the current request (0 = none). */
     public static int $current_session_id = 0;
 
@@ -152,6 +155,13 @@ class AICOM_Tool_Router {
             if ( empty( $payload ) ) {
                 return self::build_gate_error( 'INVALID_REQUEST', 'Empty batch array', wp_generate_uuid4(), null );
             }
+            if ( count( $payload ) > self::MAX_BATCH ) {
+                return self::build_gate_error( 'INVALID_REQUEST', 'A batch can have at most ' . self::MAX_BATCH . ' requests', wp_generate_uuid4(), null );
+            }
+            // One answer and one log row for a batch without a key, not one per item.
+            if ( ! AICOM_Auth::extract_key_from_request() ) {
+                return self::early_error( 'auth_failed', 'API key missing', 401, wp_generate_uuid4(), $remote_ip, '', 'unknown', $start );
+            }
             $responses = [];
             foreach ( $payload as $item ) {
                 if ( ! is_array( $item ) ) {
@@ -162,6 +172,9 @@ class AICOM_Tool_Router {
                 $result = self::run( $item, $remote_ip, $protocol_version_header );
                 if ( $rpc_id !== null ) {
                     $responses[] = $result; // notifications (no id) are processed but not returned
+                }
+                if ( in_array( $result['error']['data']['code'] ?? $result['error']['code'] ?? '', [ 'AUTH_FAILED', 'RATE_LIMITED' ], true ) ) {
+                    return $responses ?: $result; // the rest would fail the same way
                 }
             }
             return $responses;
@@ -316,7 +329,8 @@ class AICOM_Tool_Router {
             $lock_status = $effective_lock === 'hard_locked' ? 'blocked_hard_lock' : 'blocked_soft_lock';
             $lock_code   = $effective_lock === 'hard_locked' ? 'HARD_LOCK_ACTIVE'  : 'SOFT_LOCK_ACTIVE';
 
-            AICOM_Audit_Logger::log( [
+            // Nobody showed a key yet: what they sent isn't kept.
+            self::log_anonymous( [
                 'request_id'  => $request_id,
                 'remote_ip'   => $remote_ip,
                 'tool_name'   => $tool_name,
@@ -325,7 +339,6 @@ class AICOM_Tool_Router {
                 'http_status' => 403,
                 'duration_ms' => self::elapsed( $start ),
                 'error_code'  => $lock_code,
-                'params_json' => self::safe_json( $arguments ),
             ] );
 
             return self::build_gate_error( $lock_code, ucwords( str_replace( '_', ' ', $lock_status ) ), $request_id, $rpc_id );
@@ -787,7 +800,7 @@ class AICOM_Tool_Router {
         string $key_label = '',
         $rpc_id = null
     ): array {
-        AICOM_Audit_Logger::log( [
+        $row = [
             'request_id'    => $request_id,
             'remote_ip'     => $remote_ip,
             'api_key_id'    => $key_id ?: null,
@@ -799,9 +812,35 @@ class AICOM_Tool_Router {
             'duration_ms'   => self::elapsed( $start ),
             'error_code'    => strtoupper( $status_code ),
             'error_message' => $message,
-        ] );
+        ];
+        $key_id ? AICOM_Audit_Logger::log( $row ) : self::log_anonymous( $row );
 
         return self::build_gate_error( strtoupper( $status_code ), $message, $request_id, $rpc_id );
+    }
+
+    /**
+     * Logs a request refused before it showed a valid key: one row a minute for each address and kind of refusal, with
+     * how many there were since the last. Each row also goes to a paired Hub and AICOMBase, so anyone could flood them.
+     */
+    private static function log_anonymous( array $row ): void {
+        $packed = @inet_pton( $row['remote_ip'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+        $from   = $packed && strlen( $packed ) === 16 ? substr( $packed, 0, 8 ) : $row['remote_ip']; // an IPv6 user has a whole /64
+        $key    = 'aicom_anon_' . md5( $from . '|' . $row['status'] );
+        $seen   = get_transient( $key );
+        $seen   = is_array( $seen ) ? $seen : [ 'at' => 0, 'more' => 0 ];
+        if ( time() - $seen['at'] < MINUTE_IN_SECONDS ) {
+            ++$seen['more'];
+            set_transient( $key, $seen, HOUR_IN_SECONDS );
+            return;
+        }
+        if ( $seen['more'] ) {
+            $row['error_message'] = trim( ( $row['error_message'] ?? '' ) . " (and {$seen['more']} more since the last entry)" );
+        }
+        if ( ! AICOM_Tool_Registry::get( $row['tool_name'] ) ) {
+            $row['tool_name'] = $row['tool_name'] === 'tools/list' ? 'tools/list' : 'unknown'; // not whatever they sent
+        }
+        set_transient( $key, [ 'at' => time(), 'more' => 0 ], HOUR_IN_SECONDS );
+        AICOM_Audit_Logger::log( $row );
     }
 
     /**

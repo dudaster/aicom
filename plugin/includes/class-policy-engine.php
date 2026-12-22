@@ -41,6 +41,19 @@ class AICOM_Policy_Engine {
 
     // ── Allowlist Checks (delegate to key restrictions_json) ──────────────
 
+    /** Types that are not content: writing one changes the site's settings, design, menus or code. */
+    private const NOT_CONTENT = [
+        'customize_changeset', 'custom_css', 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_navigation', 'nav_menu_item',
+        'revision', 'oembed_cache', 'user_request', 'wp_font_family', 'wp_font_face',
+        'wpcode', 'elementor_snippet', 'custom-css-js', // code snippets of WPCode, Elementor Pro, Simple Custom CSS and JS
+    ];
+
+    /** Whether the post tools may write this type: one people edit in wp-admin or see on the site. */
+    public static function is_content_type( string $post_type ): bool {
+        $type = get_post_type_object( $post_type );
+        return $type && ( $type->public || $type->show_ui ) && ! in_array( $post_type, self::NOT_CONTENT, true );
+    }
+
     public static function check_post_type_allowlist( array $key_record, string $post_type ): bool {
         $r = self::restrictions( $key_record );
         return empty( $r['post_types'] ) || in_array( $post_type, $r['post_types'], true );

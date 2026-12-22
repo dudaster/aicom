@@ -51,6 +51,7 @@ class AICOM_Auth {
                 'manage.wordpress.settings' => [ __( 'WordPress options/settings',  'aicom' ), 'critical' ],
                 'manage.plugins'            => [ __( 'Plugin management & updates',  'aicom' ), 'critical' ],
                 'manage.backups'            => [ __( 'Backup & restore data',        'aicom' ), 'high' ],
+                'write.unfiltered_html'     => [ __( 'Write HTML with scripts and iframes', 'aicom' ), 'critical', __( 'Lets AI save scripts, iframes, forms and event handlers in Elementor widgets and custom fields. Without it they are taken out and the rest is kept. WordPress gives this only to administrators and editors, and AICOM never allows it on multisite or where DISALLOW_UNFILTERED_HTML is set.', 'aicom' ) ],
                 'manage.security.hardening' => [ __( 'Security hardening switches', 'aicom' ), 'med', __( 'Turn security hardening on or off, such as disabling XML-RPC. Every change is snapshotted, so Restore session puts it back. Does not allow changing any other setting.', 'aicom' ) ],
             ],
             __( 'Integrations', 'aicom' ) => [

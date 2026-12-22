@@ -764,6 +764,10 @@ class AICOM_Module_Polylang extends AICOM_Module_Base {
             $post_type = 'post';
         }
 
+        if ( ! AICOM_Policy_Engine::is_content_type( $post_type ) ) {
+            return $this->err( 'DENIED_POST_TYPE', 'This post type is not content the post tools can write: ' . $post_type, 'validation_failed', 403 );
+        }
+
         if ( $source_language === $target_language ) {
             return $this->err( 'INVALID_PARAM', "target_language ($target_language) is the same as the source language ($source_language)", 'validation_failed' );
         }
