@@ -536,7 +536,7 @@ class AICOM_Module_Users extends AICOM_Module_Base {
         ];
     }
 
-    /** Capabilities that let their holder take over the site, or put scripts in front of an administrator. */
+    /** Capabilities of the roles that manage the site. */
     private const PRIVILEGES = [
         'manage_options', 'unfiltered_html', 'unfiltered_upload', 'edit_users', 'create_users', 'promote_users', 'delete_users', 'remove_users',
         'install_plugins', 'activate_plugins', 'update_plugins', 'edit_plugins', 'delete_plugins', 'install_themes', 'switch_themes', 'update_themes',
@@ -549,7 +549,7 @@ class AICOM_Module_Users extends AICOM_Module_Base {
 
     /**
      * The refusal for touching $user or giving or taking $role, or null. A user or a role with PRIVILEGES needs
-     * manage.roles and confirm=true: with manage.users alone a key could make itself an administrator.
+     * manage.roles and confirm=true.
      */
     private function privilege_denied( array $args, array $key_record, bool $dry_run, ?WP_User $user, string $role ): ?array {
         if ( $role !== '' && ! get_role( $role ) ) { // WordPress would store an unknown role as a capability

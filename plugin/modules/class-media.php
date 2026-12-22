@@ -497,7 +497,7 @@ class AICOM_Module_Media extends AICOM_Module_Base {
     }
 
     private function is_blocked_extension( string $filename ): bool {
-        // The name as it will be written, and every part after a dot: some servers run "a.php.txt" too.
+        // The name as it will be written, and every part after a dot.
         foreach ( [ $filename, sanitize_file_name( $filename ) ] as $name ) {
             foreach ( array_slice( explode( '.', strtolower( $name ) ), 1 ) as $ext ) {
                 $ext = trim( $ext, " \t\n\r\0\x0B_" );

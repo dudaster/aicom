@@ -820,7 +820,7 @@ class AICOM_Tool_Router {
 
     /**
      * Logs a request refused before it showed a valid key: one row a minute for each address and kind of refusal, with
-     * how many there were since the last. Each row also goes to a paired Hub and AICOMBase, so anyone could flood them.
+     * how many there were since the last.
      */
     private static function log_anonymous( array $row ): void {
         $packed = @inet_pton( $row['remote_ip'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
