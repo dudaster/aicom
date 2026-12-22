@@ -3,7 +3,7 @@ Contributors: dudaster
 Tags: mcp, ai, automation, rest-api, ai-agent
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 3.27.0
+Stable tag: 3.28.0
 Requires PHP: 7.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -191,6 +191,11 @@ You can pause or disconnect at any time from the AICOMBase page; disconnecting s
 7. **Welcome wizard** — Two questions to get started: which AI you use (or AICOMBase), and what it should be allowed to do.
 
 == Changelog ==
+
+= 3.28.0 =
+
+* New, for sites connected to AICOMBase: when the site is slow, AICOMBase can ask which plugins take the time. AICOM loads your home page up to three times and sends plugin and theme names with their timings, never content or visitor data. You can turn it off on the AICOM → AICOMBase page. The External services section lists what is sent.
+* Fixed: inspections for AICOMBase reported OPcache as missing even when it was on.
 
 = 3.27.0 =
 
@@ -633,6 +638,9 @@ You can pause or disconnect at any time from the AICOMBase page; disconnecting s
 * Admin UI: Dashboard, API Keys, Audit Logs, Safety, Modules, Backups pages
 
 == Upgrade Notice ==
+
+= 3.28.0 =
+For sites connected to AICOMBase: it can now tell which plugins make a slow site slow. You can turn this off on the AICOMBase page.
 
 = 3.27.0 =
 AI now reads and changes Elementor texts inside lists (icon lists, tabs, accordions), and tells you where an old text still appears.
