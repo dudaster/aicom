@@ -3,8 +3,9 @@
  * Speed check: what takes the time when this site is slow, for AICOMBase (inspection kind `performance`, PROTOCOL §7a).
  *
  * Loaded only on a site connected to AICOMBase: every caller asks AICOM_Base_State::is_connected() first. It runs when
- * AICOMBase asks (at most once in 12 hours), says in its heartbeat answers that it reads the result, and an
- * administrator allowed it on AICOM → AICOMBase. Off until then, and off again after a disconnect.
+ * AICOMBase asks (at most once in 12 hours) and says in its heartbeat answers that it reads the result. Connecting
+ * allows it: the Connect card and the readme say what is sent. An administrator can turn it off on AICOM → AICOMBase,
+ * and it stays off after a disconnect and a new connection.
  *
  * No visitor's request is ever measured. AICOM loads its own home page, up to three times, each with a one-time token
  * in a header; only the request that carries it loads the timing code (AICOM_Base_Speed_Probe), which leaves its
@@ -27,19 +28,19 @@ class AICOM_Base_Speed {
     /** Slugs of plugins that may cache pages without AICOM being able to tell (an object cache doesn't). */
     private const MAYBE_CACHE = '/^(?!.*(?:redis|memcach|object-cache)).*(?:cach|varnish|nginx|cloudflare|breeze|hummingbird|swift-performance|nitropack|flying-press)/i';
 
-    // ── consent ───────────────────────────────────────────────────────────
+    // ── on or off ───────────────────────────────────────────────────────────
 
     public static function allowed(): bool {
         wp_cache_delete( AICOM_Base_State::OPT_SPEED, 'options' ); // an administrator may have just turned it off in another request
         wp_cache_delete( 'notoptions', 'options' );
-        return (bool) get_option( AICOM_Base_State::OPT_SPEED, false );
+        return get_option( AICOM_Base_State::OPT_SPEED ) !== 'off';
     }
 
     public static function allow( bool $on ): void {
         if ( $on ) {
-            update_option( AICOM_Base_State::OPT_SPEED, 1, false );
-        } else {
             delete_option( AICOM_Base_State::OPT_SPEED );
+        } else {
+            update_option( AICOM_Base_State::OPT_SPEED, 'off', false );
         }
     }
 

@@ -137,10 +137,11 @@ heartbeat cadence still delivers the same work — this only shaves latency, nev
 
 ## Speed check (inspection `performance`, §7a, unreleased)
 Which plugins take the time when the site is slow. Runs only when all hold, checked again before each page load: connected,
-not paused or hard-locked, AICOMBase lists `inspect.performance`, and an administrator ticked it on AICOM → AICOMBase
-(option `aicom_base_speed_check`; off by default, deleted on disconnect). Otherwise `failed` / `not_allowed`; again within
+not paused or hard-locked, AICOMBase lists `inspect.performance`, and no administrator turned it off on AICOM → AICOMBase
+(option `aicom_base_speed_check` = `off`; on by default once connected — connecting is the consent, and the Connect card
+and readme say what is sent; `off` survives a disconnect). Otherwise `failed` / `not_allowed`; again within
 12 hours `failed` / `too_soon`. The feature is in the heartbeat only while allowed, and the checkbox is shown only when
-AICOMBase lists it, so nothing about it appears in wp-admin on a site that isn't connected.
+AICOMBase lists it. A site that isn't connected sees only the line in the Connect card about what is sent.
 
 AICOM loads its home page up to 3 times (15 s each, 25 s in all) with a one-time token in `X-AICOM-Speed`; `aicom.php`
 loads the probe only for a good token. The numbers come back through a transient. Loopback refused → `sample: null`.

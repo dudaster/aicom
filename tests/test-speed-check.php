@@ -1,6 +1,6 @@
 <?php
 /**
- * Speed check (inspection `performance`): consent, limits, what is measured and who is charged, what is never loaded.
+ * Speed check (inspection `performance`): on and off, limits, what is measured and who is charged, what is never loaded.
  *
  * Measures the local site for real, through its web server: loopbacks go to http://localhost/ inside the container.
  * Adds two small plugins for the time of the test (they do nothing in anyone else's request) and restores everything.
@@ -113,14 +113,15 @@ section( 'not connected' );
 AICOM_Base_State::reset();
 ok( 'feature not listed', ! in_array( 'inspect.performance', AICOM_Base_Heartbeat::features(), true ) );
 ok( 'AICOM_Base_Speed not loaded by the heartbeat', ! class_exists( 'AICOM_Base_Speed', false ) );
-ok( 'nothing on the AICOMBase page', stripos( page(), 'speed' ) === false );
+ok( 'no setting on the AICOMBase page; the Connect card says what is sent', stripos( page(), 'speed' ) === false && strpos( page(), 'how long each plugin takes' ) );
 $r = ask();
 ok( 'a command measures nothing and sends nothing', ! $r && ! $loops, wp_json_encode( $r ) );
 $h = home( [ 'X-AICOM-Speed' => str_repeat( 'a', 64 ) ] );
 ok( 'a request with the header loads no speed code', $h[0] === '0' && $h[1] === '0', wp_json_encode( array_slice( $h, 0, 3 ) ) );
 
-section( 'connected, not allowed' );
+section( 'connected, turned off' );
 connect();
+AICOM_Base_Speed::allow( false );
 ok( 'feature not listed', AICOM_Base_Heartbeat::features() === AICOM_Base_Heartbeat::FEATURES );
 $p = page();
 ok( 'checkbox shown, not ticked', strpos( $p, 'name="speed_check"' ) && ! preg_match( '/name="speed_check" value="1"[^>]*checked/', $p ) );
@@ -129,11 +130,11 @@ ok( 'a command is refused, no page loaded', ( $r['status'] ?? '' ) === 'failed' 
 connect( [ 'base_features' => [ 'notices' ] ] );
 ok( 'an AICOMBase that does not read it: no checkbox', stripos( page(), 'speed_check' ) === false );
 AICOM_Base_Speed::allow( true );
-ok( '… and refused even if allowed', ( ask()['error'] ?? '' ) === 'not_allowed' );
+ok( '… and refused even when on', ( ask()['error'] ?? '' ) === 'not_allowed' );
 
-section( 'allowed' );
+section( 'connected: on by itself' );
+delete_option( AICOM_Base_State::OPT_SPEED );
 connect();
-AICOM_Base_Speed::allow( true );
 ok( 'feature listed', in_array( 'inspect.performance', AICOM_Base_Heartbeat::features(), true ) );
 ok( 'checkbox ticked', (bool) preg_match( '/name="speed_check" value="1"[^>]*checked/', page() ) );
 connect( [ 'paused' => true ] );
@@ -189,8 +190,10 @@ $d       = $r['result'] ?? [];
 ok( 'sample null, the rest sent, one try', $r['status'] === 'done' && array_key_exists( 'sample', $d ) && $d['sample'] === null && $d['autoload']['bytes'] > 0 && array_key_exists( 'page_cache', $d ) && count( $loops ) === 1 );
 
 section( 'disconnect' );
+AICOM_Base_Speed::allow( false );
 AICOM_Base_State::reset();
-ok( 'consent deleted', get_option( AICOM_Base_State::OPT_SPEED, null ) === null );
+connect();
+ok( 'turned off stays off after connecting again', ! AICOM_Base_Speed::allowed() );
 
 section( 'technical: OPcache' );
 $ext = AICOM_Base_Inspector::collect( 'technical' )['php']['extensions'];

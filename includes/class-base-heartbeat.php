@@ -33,7 +33,7 @@ class AICOM_Base_Heartbeat {
         'site.find_text',              // the site.find_text tool, and text.still_elsewhere notices after a text change
     ];
 
-    /** FEATURES, and the speed check when this connected site's administrator allowed it. */
+    /** FEATURES, and the speed check on a connected site, unless an administrator turned it off. */
     public static function features(): array {
         $speed = AICOM_Base_State::is_connected() && AICOM_Base_Speed::allowed();
         return $speed ? array_merge( self::FEATURES, [ AICOM_Base_Speed::FEATURE ] ) : self::FEATURES;

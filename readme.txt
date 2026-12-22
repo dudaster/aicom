@@ -173,7 +173,7 @@ AICOM connects to one external service, and only if a site administrator chooses
 
 * AICOM regularly sends AICOMBase the site's address; the AICOM, WordPress and PHP versions; health and lock status; the list of AI tools available on the site and which of them AICOMBase may use; AICOM's activity log entries; and security-relevant changes (for example a plugin activated or a theme switched).
 * When AICOMBase runs an inspection, the site also sends its plugins and theme with their versions, its security settings and the number of administrator accounts (not who they are).
-* If you allow the speed check on the AICOM → AICOMBase page, and AICOMBase finds the site slow, it can ask at most once a day why. AICOM then loads your home page up to three times and sends: plugin and theme names with how long each took, whether a page cache and OPcache are on, the number of database queries, the size of the options loaded on every page, whether a PHP session is started, and the names of outside services the page waited for. It is off until you allow it.
+* When AICOMBase finds the site slow, it can ask why, at most twice a day. AICOM then loads your home page up to three times and sends: plugin and theme names with how long each took, whether a page cache and OPcache are on, the number of database queries, the size of the options loaded on every page, whether a PHP session is started, and the names of outside services the page waited for. You can turn this off on the AICOM → AICOMBase page.
 * No passwords and no API keys are sent.
 * When AICOMBase asks the site to run a task, the task's result is sent back. A task that reads content (for example a post) sends that content.
 * AICOMBase can wake the site to pick up queued work sooner.

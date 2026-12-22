@@ -6,8 +6,8 @@
  * detected integrations, boolean site settings and version/health signals. No content, no
  * user data (only counts), no credentials, no option values beyond booleans/whitelisted flags.
  *
- * kinds: privacy | security | technical | accessibility | performance (AICOM_Base_Speed: only when an
- * administrator allowed it, at most once in 12 hours). `want` (optional) narrows the top-level keys returned.
+ * kinds: privacy | security | technical | accessibility | performance (AICOM_Base_Speed: unless an
+ * administrator turned it off, at most once in 12 hours). `want` (optional) narrows the top-level keys returned.
  */
 defined( 'ABSPATH' ) || exit;
 

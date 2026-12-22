@@ -453,7 +453,7 @@ function forget_notice_codes(): void {
 
 // features: what this AICOM says it does, and what it reads back.
 $hb = AICOM_Base_Heartbeat::body( [] );
-ok( 'heartbeat lists its features', ( $hb['features'] ?? null ) === AICOM_Base_Heartbeat::FEATURES
+ok( 'heartbeat lists its features', ( $hb['features'] ?? null ) === AICOM_Base_Heartbeat::features()
     && ! array_diff( [ 'undo.journal', 'dry_run.refuses_unsupported', 'session.restored.kept', 'lists.page_cap', 'notices', 'site.notice' ], $hb['features'] ) );
 ok( '... each a valid name, at most 50', count( AICOM_Base_State::clean_features( $hb['features'] ) ) === count( $hb['features'] ) && count( $hb['features'] ) <= 50 );
 ok( 'malformed feature names are dropped, the rest kept', AICOM_Base_State::clean_features( [ 'notices', 'Bad Name', str_repeat( 'a', 61 ), 7, 'notices', 'site.notice' ] ) === [ 'notices', 'site.notice' ] );
@@ -472,7 +472,7 @@ $fake_base = static function ( $pre, $args, $url ) use ( &$hb_sent, &$hb_answer 
 add_filter( 'pre_http_request', $fake_base, 10, 3 );
 AICOM_Base_Identity::ensure();
 $r = AICOM_Base_Heartbeat::run( 'manual' );
-ok( 'the heartbeat sent its features', $r['ok'] === true && ( $hb_sent['features'] ?? null ) === AICOM_Base_Heartbeat::FEATURES, wp_json_encode( $r ) );
+ok( 'the heartbeat sent its features', $r['ok'] === true && ( $hb_sent['features'] ?? null ) === AICOM_Base_Heartbeat::features(), wp_json_encode( $r ) );
 ok( "AICOMBase's features kept from its answer (malformed dropped)", AICOM_Base_State::get( 'base_features' ) === [ 'notices', 'site.notice', 'per_site_reversible' ] );
 unset( $hb_answer['features'] );
 AICOM_Base_Heartbeat::run( 'manual' );
