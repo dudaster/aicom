@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Media and Files Ops module.
  * Covers WordPress media library and controlled file operations.

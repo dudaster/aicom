@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Elementor Ops module — operates programmatically on _elementor_data postmeta.
  * Dependency: Elementor plugin must be active.

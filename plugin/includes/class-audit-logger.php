@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Structured audit logging to wp_aicom_logs.
  * All log entries record the full context needed for the Audit Logs UI filters.

@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * API Key generation, validation, rotation, and revocation.
  *

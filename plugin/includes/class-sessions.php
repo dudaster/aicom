@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Session CRUD: open/close/query for named agent sessions.
  * One active session per API key. Sessions gate write-tool execution.

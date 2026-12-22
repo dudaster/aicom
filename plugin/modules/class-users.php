@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Users and Roles Ops module.
  * Includes anti-lockout guards to prevent removing the last admin.

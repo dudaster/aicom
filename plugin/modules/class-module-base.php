@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Abstract base for all tool modules.
  * Each module registers its tools into AICOM_Tool_Registry on boot.

@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Tool Router: 12-step validation pipeline per SPEC section 11.
  *

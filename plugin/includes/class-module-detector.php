@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Detect active optional plugin dependencies.
  * All methods are static — no instantiation needed.

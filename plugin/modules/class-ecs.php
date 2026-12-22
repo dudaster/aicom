@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * ECS — Ele Custom Skin (free + pro) module.
  *
