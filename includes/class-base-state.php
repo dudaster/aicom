@@ -11,6 +11,7 @@ class AICOM_Base_State {
 
     const OPT         = 'aicom_base_state';
     const OPT_URL     = 'aicom_base_url';
+    const OPT_SPEED   = 'aicom_base_speed_check'; // the administrator's consent; its own option, so a heartbeat saving the state can't bring it back
     const DEFAULT_URL = 'https://aicombase.com';
 
     const S_NONE    = 'none';
@@ -44,6 +45,7 @@ class AICOM_Base_State {
 
     public static function reset( array $keep = [] ): void {
         delete_option( self::OPT );
+        delete_option( self::OPT_SPEED ); // consent belongs to this connection
         if ( $keep ) {
             update_option( self::OPT, $keep, false );
         }

@@ -118,6 +118,14 @@ class AICOM_Base_Admin {
                 $scopes = array_map( 'sanitize_text_field', wp_unslash( (array) $raw ) );
                 AICOM_Base_Policy::set_allowed_scopes( $scopes );
                 AICOM_Base_Connection::audit( 'base.policy_updated', 'success', [ 'allowed_scopes' => count( AICOM_Base_Policy::allowed_scopes() ) ] );
+                // Only a form that showed the checkbox can change it.
+                if ( isset( $_POST['speed_check_shown'] ) && AICOM_Base_State::is_connected() ) {
+                    $speed = ! empty( $_POST['speed_check'] );
+                    if ( $speed !== AICOM_Base_Speed::allowed() ) {
+                        AICOM_Base_Speed::allow( $speed );
+                        AICOM_Base_Connection::audit( 'base.speed_check', 'success', [ 'allowed' => $speed ] );
+                    }
+                }
                 $msg = 'saved';
                 break;
         }

@@ -82,6 +82,12 @@ spl_autoload_register( function ( string $class ): void {
     }
 } );
 
+// ── Speed check (sites connected to AICOMBase) ─────────────────────────────
+// AICOM's own request for the home page carries a one-time token; nothing else gets past the first condition.
+if ( isset( $_SERVER['HTTP_X_AICOM_SPEED'] ) && AICOM_Base_State::is_connected() ) {
+    AICOM_Base_Speed::open_probe( sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_AICOM_SPEED'] ) ) );
+}
+
 // ── Activation Hook ────────────────────────────────────────────────────────
 register_activation_hook( __FILE__, function (): void {
     AICOM_DB::install();

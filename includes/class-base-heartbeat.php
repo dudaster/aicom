@@ -33,6 +33,12 @@ class AICOM_Base_Heartbeat {
         'site.find_text',              // the site.find_text tool, and text.still_elsewhere notices after a text change
     ];
 
+    /** FEATURES, and the speed check when this connected site's administrator allowed it. */
+    public static function features(): array {
+        $speed = AICOM_Base_State::is_connected() && AICOM_Base_Speed::allowed();
+        return $speed ? array_merge( self::FEATURES, [ AICOM_Base_Speed::FEATURE ] ) : self::FEATURES;
+    }
+
     // ── lock state ────────────────────────────────────────────────────────
 
     /** Strictest of the local Lock Manager and the lock imposed by AICOMBase: none|soft|hard. */
@@ -141,7 +147,7 @@ class AICOM_Base_Heartbeat {
             // Local cap for AICOMBase-issued work (AICOM_Base_Policy) — lets AICOMBase grey out
             // scopes this site won't accept instead of only finding out at execution time.
             'local_allowed_scopes' => AICOM_Base_Policy::allowed_scopes(),
-            'features'           => self::FEATURES,
+            'features'           => self::features(),
         ];
     }
 

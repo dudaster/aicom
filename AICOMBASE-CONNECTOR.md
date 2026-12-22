@@ -21,7 +21,9 @@ network call is time-bounded, off the front-end path, and backs off exponentiall
 | `class-base-executor.php` | token verification → local policy → ephemeral key + fresh session → tool router → `/tasks/{id}/result` |
 | `class-base-wake.php` | inbound `/wake` REST route — AICOMBase-signed nudge to check in now instead of waiting for the next scheduled heartbeat; bounded long-poll for a multi-step session (§11) |
 | `class-base-policy.php` | local scope cap (admin-configurable; critical scopes excluded by default) |
-| `class-base-inspector.php` | privacy / security / technical / accessibility evidence |
+| `class-base-inspector.php` | privacy / security / technical / accessibility evidence; `performance` goes to the speed check |
+| `class-base-speed.php` | speed check: consent, limits, the loopbacks, the result (loaded only when connected) |
+| `class-base-speed-probe.php` | its timing code, loaded only in AICOM's own request with a one-time token |
 | `class-base-rotation.php` | §8 rotation: propose (old key) → confirm (new key) → promote |
 | `class-base-admin.php`, `admin/pages/base.php` | AICOMBase admin page (nonces + `manage_options`) |
 
@@ -132,6 +134,19 @@ an active multi-step session gets each new step almost immediately instead of wa
 round-trip per step. Best-effort only, sent fire-and-forget by AICOMBase right after it queues a
 command: if it never arrives (older AICOM version, request lost, site unreachable), the normal
 heartbeat cadence still delivers the same work — this only shaves latency, never a hard dependency.
+
+## Speed check (inspection `performance`, §7a, unreleased)
+Which plugins take the time when the site is slow. Runs only when all hold, checked again before each page load: connected,
+not paused or hard-locked, AICOMBase lists `inspect.performance`, and an administrator ticked it on AICOM → AICOMBase
+(option `aicom_base_speed_check`; off by default, deleted on disconnect). Otherwise `failed` / `not_allowed`; again within
+12 hours `failed` / `too_soon`. The feature is in the heartbeat only while allowed, and the checkbox is shown only when
+AICOMBase lists it, so nothing about it appears in wp-admin on a site that isn't connected.
+
+AICOM loads its home page up to 3 times (15 s each, 25 s in all) with a one-time token in `X-AICOM-Speed`; `aicom.php`
+loads the probe only for a good token. The numbers come back through a transient. Loopback refused → `sample: null`.
+Times are exclusive (a stack), per plugin / `theme:<slug>` / `mu-plugins`. Not told apart, so left out: loading of plugins
+that load before AICOM, theme templates, callbacks taking arguments by reference. A plugin that calls another's function
+directly, not through a hook, is charged for it.
 
 ## Never sent / logged
 WP admin password, the Ed25519 private key, AI Bearer keys. `AICOM_Base_Client::scrub()` redacts credential-shaped

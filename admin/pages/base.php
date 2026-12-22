@@ -174,6 +174,14 @@ defined( 'ABSPATH' ) || exit;
                     <?php endif; ?>
                 <?php endif; ?>
 
+                <?php if ( AICOM_Base_State::is_connected() && AICOM_Base_State::base_supports( AICOM_Base_Speed::FEATURE ) ) : ?>
+                    <input type="hidden" name="speed_check_shown" value="1" />
+                    <label style="display:block;margin:18px 0 0">
+                        <input type="checkbox" name="speed_check" value="1" <?php checked( AICOM_Base_Speed::allowed() ); ?> />
+                        <?php esc_html_e( 'Speed check: when this site is slow, let AICOMBase ask AICOM which plugins take the time. Sends plugin names and timings, the page cache in use, database query counts and the names of outside services the home page waits for. No content, no visitor data.', 'aicom' ); ?>
+                    </label>
+                <?php endif; ?>
+
                 <p style="margin-top:16px"><button type="submit" class="button button-primary"><?php esc_html_e( 'Save', 'aicom' ); ?></button></p>
             </form>
         </div>

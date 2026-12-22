@@ -6,8 +6,8 @@
  * detected integrations, boolean site settings and version/health signals. No content, no
  * user data (only counts), no credentials, no option values beyond booleans/whitelisted flags.
  *
- * kinds: privacy | security | technical | accessibility. `want` (optional) narrows the
- * top-level keys returned.
+ * kinds: privacy | security | technical | accessibility | performance (AICOM_Base_Speed: only when an
+ * administrator allowed it, at most once in 12 hours). `want` (optional) narrows the top-level keys returned.
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -70,6 +70,15 @@ class AICOM_Base_Inspector {
             ] );
             return true;
         }
+        $refusal = '';
+        if ( $kind === 'performance' ) {
+            $refusal = AICOM_Base_State::is_connected() ? AICOM_Base_Speed::refusal() : 'not_allowed';
+        }
+        if ( $refusal !== '' ) {
+            $res = AICOM_Base_Client::site_request( 'POST', '/api/v1/site/inspections/' . rawurlencode( $id ) . '/result', [ 'status' => 'failed', 'error' => $refusal ] );
+            AICOM_Base_Connection::audit( 'base.inspect', 'blocked', [ 'kind' => $kind, 'inspection_id' => $id, 'reason' => $refusal ] );
+            return $res['ok'] || ( $res['status'] >= 400 && $res['status'] < 500 && $res['status'] !== 429 );
+        }
         $evidence = self::collect( $kind, array_map( 'strval', $want ) );
         $body     = $evidence === null
             ? [ 'status' => 'failed', 'error' => 'unknown_kind' ]
@@ -94,6 +103,9 @@ class AICOM_Base_Inspector {
                 break;
             case 'accessibility':
                 $out = self::accessibility();
+                break;
+            case 'performance': // handle() asked AICOM_Base_Speed::refusal() first
+                $out = AICOM_Base_Speed::collect();
                 break;
             default:
                 return null;
@@ -283,9 +295,10 @@ class AICOM_Base_Inspector {
         }
         $theme = wp_get_theme();
         $ext   = [];
-        foreach ( [ 'sodium', 'curl', 'mbstring', 'gd', 'imagick', 'zip', 'intl', 'openssl', 'xml', 'opcache' ] as $e ) {
+        foreach ( [ 'sodium', 'curl', 'mbstring', 'gd', 'imagick', 'zip', 'intl', 'openssl', 'xml' ] as $e ) {
             $ext[ $e ] = extension_loaded( $e );
         }
+        $ext['opcache'] = extension_loaded( 'Zend OPcache' ); // the name PHP registers it under
         return [
             'wp'    => [
                 'version'          => get_bloginfo( 'version' ),
