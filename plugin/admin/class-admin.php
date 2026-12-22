@@ -15,6 +15,8 @@ class AICOM_Admin {
         add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_assets' ] );
         add_action( 'admin_post_aicom_save', [ $this, 'handle_post' ] );
         add_action( 'admin_notices',         [ $this, 'display_key_notice' ] );
+        add_action( 'admin_notices',         [ 'AICOM_Script_Watch', 'admin_notice' ] );
+        add_action( 'admin_post_aicom_script_seen', [ 'AICOM_Script_Watch', 'handle_seen' ] );
         add_action( 'wp_dashboard_setup',    [ $this, 'register_dashboard_widget' ] );
         add_action( 'admin_init',            [ $this, 'maybe_redirect_to_onboarding' ] );
         add_filter( 'admin_body_class',      [ $this, 'maybe_fullscreen_body_class' ] );
@@ -613,6 +615,13 @@ class AICOM_Admin {
                 wp_safe_redirect( add_query_arg( 'updated', 'xmlrpc', admin_url( 'admin.php?page=aicom-safety' ) ) );
                 exit;
 
+            case 'set_network_scripts':
+                if ( is_multisite() && is_super_admin() ) {
+                    update_site_option( AICOM_Html::NETWORK_OPTION, empty( $_POST['network_scripts'] ) ? 0 : 1 );
+                }
+                wp_safe_redirect( add_query_arg( 'updated', 'scripts', admin_url( 'admin.php?page=aicom-safety' ) ) );
+                exit;
+
             case 'clear_rate_limit':
                 $ip = sanitize_text_field( wp_unslash( $_POST['ip'] ?? '' ) );
                 if ( $ip ) {
@@ -892,6 +901,9 @@ class AICOM_Admin {
     }
 
     private function apply_resource_restrictions( array &$restrictions ): void {
+        if ( ! empty( $_POST['no_scripts'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked by the caller.
+            $restrictions['no_scripts'] = true;
+        }
         $fields = [
             'res_post_types' => 'post_types',
             'res_taxonomies' => 'taxonomies',
@@ -1541,6 +1553,9 @@ class AICOM_Admin {
             }
         }
 
+        if ( ! self::$restore_report['failed'] && ! self::$restore_report['kept'] ) {
+            AICOM_Script_Watch::forget( '', $session_id ); // what it was about is gone
+        }
         return $restored;
     }
 

@@ -764,7 +764,7 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 		$entry     = [
 			'id'      => $id,
 			'name'    => $name,
-			'config'  => AICOM_Html::clean( $args['config'], $key_record ),
+			'config'  => AICOM_Html::clean( $args['config'], $key_record, null, $filtered ),
 			'created' => $presets[ $id ]['created'] ?? time(),
 		];
 
@@ -776,7 +776,7 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 		update_option( self::OPT_DRB_PRESETS, $presets );
 
 		return $this->ok(
-			[ 'id' => $id, 'name' => $name, 'created' => $created ],
+			[ 'id' => $id, 'name' => $name, 'created' => $created ] + ( $filtered ? [ 'notices' => [ AICOM_Html::notice( $filtered, $key_record ) ] ] : [] ),
 			[ 'target_type' => 'ecs_drb_preset', 'target_id' => $id ]
 		);
 	}
@@ -820,8 +820,9 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 			return $this->err( 'INVALID_PARAM', 'source must be one of: ' . implode( ', ', $valid_sources ), 'validation_failed' );
 		}
 
-		$source_config = isset( $args['source_config'] ) ? AICOM_Html::clean( (array) $args['source_config'], $key_record ) : [];
-		$mapping       = isset( $args['mapping'] )       ? AICOM_Html::clean( (array) $args['mapping'], $key_record )       : [];
+		$filtered      = [];
+		$source_config = isset( $args['source_config'] ) ? AICOM_Html::clean( (array) $args['source_config'], $key_record, null, $filtered ) : [];
+		$mapping       = isset( $args['mapping'] )       ? AICOM_Html::clean( (array) $args['mapping'], $key_record, null, $filtered )       : [];
 
 		$binding_key = $element_id . ':' . $control_key;
 		$binding     = [
@@ -845,7 +846,7 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 		update_option( self::OPT_DRB_BINDING_INDEX, $index, false );
 
 		return $this->ok(
-			[ 'post_id' => $post_id, 'binding_key' => $binding_key, 'source' => $source ],
+			[ 'post_id' => $post_id, 'binding_key' => $binding_key, 'source' => $source ] + ( $filtered ? [ 'notices' => [ AICOM_Html::notice( $filtered, $key_record ) ] ] : [] ),
 			[ 'target_type' => 'ecs_drb_binding', 'target_id' => "$post_id:$binding_key" ]
 		);
 	}
@@ -889,7 +890,7 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 		}
 		return $this->err(
 			'INVALID_CSS',
-			'"<" is not allowed in CSS, colors or fonts. In an inline SVG write it as %3C; in a media query use min-width/max-width. To keep it, the site admin has to allow "' . AICOM_Html::SCOPE . '" on this API key.',
+			'Stopped, nothing was saved: there is a "<" in the CSS, colors or fonts, and it could end the style block and start a script. In an inline SVG write it as %3C; in a media query use min-width/max-width. Scripts are not allowed here: the site admin decides that on this API key (AICOM → API Keys), or for a network in AICOM → Safety.',
 			'validation_failed'
 		);
 	}

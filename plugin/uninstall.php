@@ -35,6 +35,8 @@ delete_option( 'aicom_db_version' );
 delete_option( 'aicom_soft_lock' );
 delete_option( 'aicom_hard_lock' );
 delete_option( 'aicom_xmlrpc_disabled' );
+delete_option( 'aicom_script_notices' );
+delete_site_option( 'aicom_network_allow_scripts' );
 
 // Remove any leftover transients.
 $wpdb->query( "DELETE FROM `{$wpdb->options}` WHERE `option_name` LIKE '_transient_aicom_new_key_%'" );

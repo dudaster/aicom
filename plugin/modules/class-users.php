@@ -506,7 +506,7 @@ class AICOM_Module_Users extends AICOM_Module_Base {
         // Cannot delete built-in roles
         $builtin = [ 'administrator', 'editor', 'author', 'contributor', 'subscriber' ];
         if ( in_array( $slug, $builtin, true ) ) {
-            return $this->err( 'PROTECTED_ROLE', "Cannot delete built-in role: $slug", 'validation_failed', 409 );
+            return $this->err( 'PROTECTED_ROLE', "Stopped: \"$slug\" is one of WordPress's own roles and users depend on it. Change what it can do with wp.roles.update_caps, or delete a role you created.", 'validation_failed', 409 );
         }
 
         if ( ! get_role( $slug ) ) {
@@ -553,11 +553,11 @@ class AICOM_Module_Users extends AICOM_Module_Base {
      */
     private function privilege_denied( array $args, array $key_record, bool $dry_run, ?WP_User $user, string $role ): ?array {
         if ( $role !== '' && ! get_role( $role ) ) { // WordPress would store an unknown role as a capability
-            return $this->err( 'INVALID_ROLE', "Role $role does not exist", 'validation_failed' );
+            return $this->err( 'INVALID_ROLE', "Stopped: role \"$role\" doesn't exist here. wp.roles.list shows the roles; author, contributor and subscriber are always there.", 'validation_failed' );
         }
         if ( $user && is_multisite() ) {
             if ( is_super_admin( $user->ID ) ) {
-                return $this->err( 'PROTECTED_USER', 'A network administrator can only be changed in WordPress', 'validation_failed', 403 );
+                return $this->err( 'PROTECTED_USER', 'Stopped: this user is a network administrator, with control over every site in the network. Only another network administrator can change them, in Network Admin → Users.', 'validation_failed', 403 );
             }
             if ( ! is_user_member_of_blog( $user->ID ) ) {
                 return $this->err( 'NOT_FOUND', "User {$user->ID} not found", 'error', 404 );
@@ -568,10 +568,10 @@ class AICOM_Module_Users extends AICOM_Module_Base {
             return null;
         }
         if ( ! AICOM_Auth::check_scopes( $key_record, [ 'manage.roles' ] ) ) {
-            return $this->err( 'DENIED_SCOPE', 'This user or role can manage the site: the key also needs manage.roles. Ask the site admin to enable it on your API key.', 'denied_scope', 403 );
+            return $this->err( 'DENIED_SCOPE', 'Stopped: this user or role can manage the site, so the API key also needs the manage.roles permission. Without it you can work with authors, contributors, subscribers and customers; for this one, ask the site admin to enable manage.roles or to do it in wp-admin → Users.', 'denied_scope', 403 );
         }
         if ( ! $dry_run && ( $args['confirm'] ?? null ) !== true ) {
-            return $this->err( 'CONFIRM_REQUIRED', 'This user or role can manage the site: arguments.confirm = true is required', 'validation_failed' );
+            return $this->err( 'CONFIRM_REQUIRED', 'Not done yet: this user or role can manage the site. Check with the person you work for, then repeat the same call with confirm: true.', 'validation_failed' );
         }
         return null;
     }

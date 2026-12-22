@@ -198,7 +198,7 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
         }
 
         if ( $dry_run ) {
-            return $this->ok( [ 'dry_run' => true, 'would_update' => [ 'widget_id' => $widget_id, 'field' => implode( '.', $u['keys'] ) ] ] + self::filtered_notice( [ $u ] ) );
+            return $this->ok( [ 'dry_run' => true, 'would_update' => [ 'widget_id' => $widget_id, 'field' => implode( '.', $u['keys'] ) ] ] + self::filtered_notice( $key_record, [ $u ] ) );
         }
 
         $saved = $this->save_elementor_data( $post_id, $data );
@@ -206,7 +206,7 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
             return $this->err( 'ENCODE_ERROR', "Failed to JSON-encode Elementor data for post $post_id — data not saved", 'error' );
         }
 
-        $response = self::filtered_notice( [ $u ], $this->after_save( $post_id, [ $u ], $key_record, [ 'post_id' => $post_id, 'widget_id' => $widget_id, 'field' => $field ] + $this->path_of( $u ) + [ 'updated' => true ] ) );
+        $response = self::filtered_notice( $key_record, [ $u ], $this->after_save( $post_id, [ $u ], $key_record, [ 'post_id' => $post_id, 'widget_id' => $widget_id, 'field' => $field ] + $this->path_of( $u ) + [ 'updated' => true ] ) );
         return $this->ok(
             $response,
             [ 'target_type' => 'elementor_widget', 'target_id' => $post_id, 'purge' => AICOM_Cache_Buster::pages_showing( $post_id ) ]
@@ -258,7 +258,7 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
             $response = $this->after_save( $post_id, $applied, $key_record, $response );
             $purge    = [ 'purge' => AICOM_Cache_Buster::pages_showing( $post_id ) ];
         }
-        $response = self::filtered_notice( $applied, $response );
+        $response = self::filtered_notice( $key_record, $applied, $response );
 
         return $this->ok(
             $response,
@@ -626,9 +626,10 @@ class AICOM_Module_Elementor extends AICOM_Module_Base {
     }
 
     /** The notice for changes whose HTML was cleaned, added to those $response has. */
-    private static function filtered_notice( array $updates, array $response = [] ): array {
-        if ( array_filter( array_column( $updates, 'filtered' ) ) ) {
-            $response['notices'] = array_merge( $response['notices'] ?? [], [ AICOM_Html::notice() ] );
+    private static function filtered_notice( array $key_record, array $updates, array $response = [] ): array {
+        $filtered = array_merge( [], ...array_filter( array_column( $updates, 'filtered' ) ) );
+        if ( $filtered ) {
+            $response['notices'] = array_merge( $response['notices'] ?? [], [ AICOM_Html::notice( $filtered, $key_record ) ] );
         }
         return $response;
     }

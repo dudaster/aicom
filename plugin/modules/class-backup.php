@@ -176,7 +176,7 @@ class AICOM_Module_Backup extends AICOM_Module_Base {
         }
 
         if ( ! AICOM_Policy_Engine::check_post_type_allowlist( $key_record, $post->post_type ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', "Post type not in allowlist: {$post->post_type}", 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'post_types', $post->post_type ), 'denied_allowlist', 403 );
         }
 
         $meta  = get_post_meta( $post_id );
@@ -378,7 +378,7 @@ class AICOM_Module_Backup extends AICOM_Module_Base {
         }
 
         if ( ! AICOM_Policy_Engine::check_taxonomy_allowlist( $key_record, $taxonomy ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', "Taxonomy not in allowlist: $taxonomy", 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'taxonomies', $taxonomy ), 'denied_allowlist', 403 );
         }
 
         $meta = get_term_meta( $term_id );

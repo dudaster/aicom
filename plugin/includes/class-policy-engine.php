@@ -130,9 +130,44 @@ class AICOM_Policy_Engine {
      * a full ~100-tool schema dump; opt-in per key so capable models keep
      * seeing everything up front, unchanged.
      */
+    /** "Don't save scripts and iframes" on the key. */
+    public static function no_scripts( array $key_record ): bool {
+        return ! empty( self::restrictions( $key_record )['no_scripts'] );
+    }
+
     public static function compact_tools( array $key_record ): bool {
         $r = self::restrictions( $key_record );
         return ! empty( $r['compact_tools'] );
+    }
+
+    // ── What a refusal says: what was stopped, why, what to do instead ────
+
+    /** @param string $kind a key of restrictions_json; @param string $what the item it is about, e.g. "#12" */
+    public static function limit_text( array $key_record, string $kind, string $value, string $what = '' ): string {
+        $names = [ 'post_types' => 'post types', 'taxonomies' => 'taxonomies', 'meta_keys' => 'custom fields', 'options' => 'options', 'languages' => 'languages', 'file_paths' => 'folders' ];
+        $list  = (array) ( self::restrictions( $key_record )[ $kind ] ?? [] );
+        if ( ! $list ) { // only folders are closed until some are allowed
+            return "Stopped: no folder is allowed for this API key, so file tools don't work with it. For images and documents use media.upload, or ask the site admin to add the folder to File Paths on this key (AICOM → API Keys).";
+        }
+        return sprintf(
+            'Stopped: %s%s is outside this API key\'s limits. It may only work with these %s: %s. Use one of those, or ask the site admin to add it under Resource Restrictions on this key (AICOM → API Keys).',
+            $what !== '' ? "$what is \"" : '"',
+            $value . '"' . ( $what !== '' ? ', which' : '' ),
+            $names[ $kind ],
+            implode( ', ', $list )
+        );
+    }
+
+    /** For a type is_content_type() refuses. */
+    public static function content_type_text( string $post_type ): string {
+        if ( ! get_post_type_object( $post_type ) ) {
+            return "Stopped: post type \"$post_type\" doesn't exist here. wp.post_types.list shows the ones that do.";
+        }
+        $instead = [
+            'nav_menu_item'    => 'Use the wp.menus.* tools for menus.',
+            'elementor_snippet' => 'Code snippets are added by the site admin in Elementor → Custom Code.',
+        ][ $post_type ] ?? 'The site admin can change it in wp-admin (Appearance, or the plugin it belongs to). Posts, pages and other content types work here.';
+        return "Stopped: \"$post_type\" holds site settings, design or code, not content, so the post tools don't write it. $instead";
     }
 
     // ── Private Helpers ───────────────────────────────────────────────────

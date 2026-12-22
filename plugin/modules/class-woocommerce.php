@@ -340,6 +340,11 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
             return $this->err( 'MISSING_PARAM', 'Parameter id is required', 'validation_failed' );
         }
 
+        $denied = $this->not_a_product( $id );
+        if ( $denied ) {
+            return $denied;
+        }
+
         if ( $dry_run ) {
             return $this->ok( [ 'dry_run' => true, 'would_trash_id' => $id ] );
         }
@@ -352,6 +357,11 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
         $id = $this->require_int( $args, 'id' );
         if ( ! $id ) {
             return $this->err( 'MISSING_PARAM', 'Parameter id is required', 'validation_failed' );
+        }
+
+        $denied = $this->not_a_product( $id );
+        if ( $denied ) {
+            return $denied;
         }
 
         if ( $dry_run ) {
@@ -368,6 +378,11 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
         $id = $this->require_int( $args, 'id' );
         if ( ! $id ) {
             return $this->err( 'MISSING_PARAM', 'Parameter id is required', 'validation_failed' );
+        }
+
+        $denied = $this->not_a_product( $id );
+        if ( $denied ) {
+            return $denied;
         }
 
         if ( $dry_run ) {
@@ -467,12 +482,34 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
             return $this->err( 'MISSING_PARAM', 'Parameters id and term_ids are required', 'validation_failed' );
         }
 
+        $denied = $this->not_a_product( $id );
+        if ( $denied ) {
+            return $denied;
+        }
+
+        $taxonomies = array_unique( array_merge( get_object_taxonomies( 'product' ), get_object_taxonomies( 'product_variation' ) ) );
+        if ( ! in_array( $taxonomy, $taxonomies, true ) ) {
+            return $this->err( 'INVALID_TAXONOMY', "Stopped: \"$taxonomy\" isn't a product taxonomy. Products use: " . implode( ', ', $taxonomies ) . '. For posts and pages use wp.terms.assign_to_post.', 'validation_failed' );
+        }
+
         if ( $dry_run ) {
             return $this->ok( [ 'dry_run' => true, 'would_assign_terms_to' => $id ] );
         }
 
         wp_set_object_terms( $id, $term_ids, $taxonomy );
         return $this->ok( [ 'id' => $id, 'assigned' => $term_ids ], [ 'target_type' => 'product', 'target_id' => $id ] );
+    }
+
+    /** The refusal when $id isn't a product or one of its variations, or null. */
+    private function not_a_product( int $id ): ?array {
+        $type = get_post_type( $id );
+        if ( ! $type ) {
+            return $this->err( 'NOT_FOUND', "Product $id not found. wc.products.list shows the products and their ids.", 'error', 404 );
+        }
+        if ( in_array( $type, [ 'product', 'product_variation' ], true ) ) {
+            return null;
+        }
+        return $this->err( 'NOT_A_PRODUCT', "Stopped: #$id is a \"$type\", not a product, and this tool only changes products and their variations. For posts and pages use wp.posts.trash, wp.posts.restore or wp.terms.assign_to_post.", 'validation_failed' );
     }
 
     // ── Category Handlers ─────────────────────────────────────────────────
@@ -589,10 +626,10 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
     /** The refusal for a setting out of these tools' reach or of the key's own list, or null. */
     private function setting_denied( string $key, array $key_record ): ?array {
         if ( ! in_array( $key, self::SETTINGS, true ) ) {
-            return $this->err( 'DENIED_SETTING', "Not a WooCommerce setting this tool can reach: $key", 'validation_failed', 403 );
+            return $this->err( 'DENIED_SETTING', "Stopped: \"$key\" isn't one of the store settings this tool works with. It reaches address, currency, countries, products, stock, tax, shipping options, accounts, pages, email texts and colors (names like woocommerce_currency). Payment settings and credentials are changed by the site admin in WooCommerce → Settings.", 'validation_failed', 403 );
         }
         if ( ! AICOM_Policy_Engine::check_option_allowlist( $key_record, $key ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', "Option not in allowlist: $key", 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'options', $key ), 'denied_allowlist', 403 );
         }
         return null;
     }
