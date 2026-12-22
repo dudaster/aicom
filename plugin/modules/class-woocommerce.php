@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * WooCommerce Ops module — products, categories, attributes, settings.
  * Dependency: WooCommerce must be active.
@@ -204,7 +203,7 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
             'class'           => 'read',
             'required_scopes' => [ 'read.woocommerce' ],
             'dependency'      => $dep,
-            'description'     => 'Get a WooCommerce setting: store address, currency, countries, products, stock, tax, shipping, accounts, pages, email texts and colors (e.g. woocommerce_currency). Payment settings and credentials are out of reach.',
+            'description'     => 'Get a WooCommerce setting value (allowlist enforced).',
             'input_schema'    => [
                 'key' => [ 'type' => 'string', 'required' => true ],
             ],
@@ -216,7 +215,7 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
             'required_scopes'  => [ $rs . '.settings' ],
             'dependency'       => $dep,
             'requires_confirm' => true,
-            'description'      => 'Set a WooCommerce setting (requires confirm=true): the same ones wc.settings.get reads.',
+            'description'      => 'Set a WooCommerce setting value (requires confirm=true, allowlist enforced).',
             'input_schema'     => [
                 'key'     => [ 'type' => 'string', 'required' => true ],
                 'value'   => [ 'description' => 'New value for the setting.' ],
@@ -340,11 +339,6 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
             return $this->err( 'MISSING_PARAM', 'Parameter id is required', 'validation_failed' );
         }
 
-        $denied = $this->not_a_product( $id );
-        if ( $denied ) {
-            return $denied;
-        }
-
         if ( $dry_run ) {
             return $this->ok( [ 'dry_run' => true, 'would_trash_id' => $id ] );
         }
@@ -357,11 +351,6 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
         $id = $this->require_int( $args, 'id' );
         if ( ! $id ) {
             return $this->err( 'MISSING_PARAM', 'Parameter id is required', 'validation_failed' );
-        }
-
-        $denied = $this->not_a_product( $id );
-        if ( $denied ) {
-            return $denied;
         }
 
         if ( $dry_run ) {
@@ -378,11 +367,6 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
         $id = $this->require_int( $args, 'id' );
         if ( ! $id ) {
             return $this->err( 'MISSING_PARAM', 'Parameter id is required', 'validation_failed' );
-        }
-
-        $denied = $this->not_a_product( $id );
-        if ( $denied ) {
-            return $denied;
         }
 
         if ( $dry_run ) {
@@ -482,34 +466,12 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
             return $this->err( 'MISSING_PARAM', 'Parameters id and term_ids are required', 'validation_failed' );
         }
 
-        $denied = $this->not_a_product( $id );
-        if ( $denied ) {
-            return $denied;
-        }
-
-        $taxonomies = array_unique( array_merge( get_object_taxonomies( 'product' ), get_object_taxonomies( 'product_variation' ) ) );
-        if ( ! in_array( $taxonomy, $taxonomies, true ) ) {
-            return $this->err( 'INVALID_TAXONOMY', "Stopped: \"$taxonomy\" isn't a product taxonomy. Products use: " . implode( ', ', $taxonomies ) . '. For posts and pages use wp.terms.assign_to_post.', 'validation_failed' );
-        }
-
         if ( $dry_run ) {
             return $this->ok( [ 'dry_run' => true, 'would_assign_terms_to' => $id ] );
         }
 
         wp_set_object_terms( $id, $term_ids, $taxonomy );
         return $this->ok( [ 'id' => $id, 'assigned' => $term_ids ], [ 'target_type' => 'product', 'target_id' => $id ] );
-    }
-
-    /** The refusal when $id isn't a product or one of its variations, or null. */
-    private function not_a_product( int $id ): ?array {
-        $type = get_post_type( $id );
-        if ( ! $type ) {
-            return $this->err( 'NOT_FOUND', "Product $id not found. wc.products.list shows the products and their ids.", 'error', 404 );
-        }
-        if ( in_array( $type, [ 'product', 'product_variation' ], true ) ) {
-            return null;
-        }
-        return $this->err( 'NOT_A_PRODUCT', "Stopped: #$id is a \"$type\", not a product, and this tool only changes products and their variations. For posts and pages use wp.posts.trash, wp.posts.restore or wp.terms.assign_to_post.", 'validation_failed' );
     }
 
     // ── Category Handlers ─────────────────────────────────────────────────
@@ -592,59 +554,18 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
 
     // ── Settings Handlers ─────────────────────────────────────────────────
 
-    /**
-     * The settings these tools reach: how the shop works and looks. Never payment or shipping credentials, API keys,
-     * or anything that isn't WooCommerce's.
-     */
-    private const SETTINGS = [
-        // General
-        'woocommerce_store_address', 'woocommerce_store_address_2', 'woocommerce_store_city', 'woocommerce_default_country', 'woocommerce_store_postcode',
-        'woocommerce_allowed_countries', 'woocommerce_all_except_countries', 'woocommerce_specific_allowed_countries', 'woocommerce_ship_to_countries',
-        'woocommerce_specific_ship_to_countries', 'woocommerce_default_customer_address', 'woocommerce_calc_taxes', 'woocommerce_enable_coupons',
-        'woocommerce_calc_discounts_sequentially', 'woocommerce_currency', 'woocommerce_currency_pos', 'woocommerce_price_thousand_sep',
-        'woocommerce_price_decimal_sep', 'woocommerce_price_num_decimals', 'woocommerce_demo_store', 'woocommerce_demo_store_notice',
-        // Products
-        'woocommerce_shop_page_id', 'woocommerce_cart_redirect_after_add', 'woocommerce_enable_ajax_add_to_cart', 'woocommerce_placeholder_image',
-        'woocommerce_weight_unit', 'woocommerce_dimension_unit', 'woocommerce_enable_reviews', 'woocommerce_review_rating_verification_label',
-        'woocommerce_review_rating_verification_required', 'woocommerce_enable_review_rating', 'woocommerce_review_rating_required',
-        'woocommerce_manage_stock', 'woocommerce_hold_stock_minutes', 'woocommerce_notify_low_stock', 'woocommerce_notify_no_stock',
-        'woocommerce_notify_low_stock_amount', 'woocommerce_notify_no_stock_amount', 'woocommerce_hide_out_of_stock_items', 'woocommerce_stock_format',
-        'woocommerce_shop_page_display', 'woocommerce_category_archive_display', 'woocommerce_default_catalog_orderby',
-        'woocommerce_catalog_columns', 'woocommerce_catalog_rows',
-        // Tax and shipping
-        'woocommerce_prices_include_tax', 'woocommerce_tax_based_on', 'woocommerce_shipping_tax_class', 'woocommerce_tax_round_at_subtotal',
-        'woocommerce_tax_classes', 'woocommerce_tax_display_shop', 'woocommerce_tax_display_cart', 'woocommerce_price_display_suffix', 'woocommerce_tax_total_display',
-        'woocommerce_enable_shipping_calc', 'woocommerce_shipping_cost_requires_address', 'woocommerce_ship_to_destination',
-        // Accounts, pages, emails' look
-        'woocommerce_enable_guest_checkout', 'woocommerce_enable_checkout_login_reminder', 'woocommerce_enable_signup_and_login_from_checkout',
-        'woocommerce_enable_myaccount_registration', 'woocommerce_registration_privacy_policy_text', 'woocommerce_checkout_privacy_policy_text',
-        'woocommerce_cart_page_id', 'woocommerce_checkout_page_id', 'woocommerce_myaccount_page_id', 'woocommerce_terms_page_id',
-        'woocommerce_email_from_name', 'woocommerce_email_footer_text', 'woocommerce_email_base_color', 'woocommerce_email_background_color',
-        'woocommerce_email_body_background_color', 'woocommerce_email_text_color',
-    ];
-
-    /** The refusal for a setting out of these tools' reach or of the key's own list, or null. */
-    private function setting_denied( string $key, array $key_record ): ?array {
-        if ( ! in_array( $key, self::SETTINGS, true ) ) {
-            return $this->err( 'DENIED_SETTING', "Stopped: \"$key\" isn't one of the store settings this tool works with. It reaches address, currency, countries, products, stock, tax, shipping options, accounts, pages, email texts and colors (names like woocommerce_currency). Payment settings and credentials are changed by the site admin in WooCommerce → Settings.", 'validation_failed', 403 );
-        }
-        if ( ! AICOM_Policy_Engine::check_option_allowlist( $key_record, $key ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'options', $key ), 'denied_allowlist', 403 );
-        }
-        return null;
-    }
-
     public function handle_settings_get( array $args, array $key_record, bool $dry_run ): array {
         $key = $this->require_string( $args, 'key' );
         if ( ! $key ) {
             return $this->err( 'MISSING_PARAM', 'Parameter key is required', 'validation_failed' );
         }
-        $denied = $this->setting_denied( $key, $key_record );
-        if ( $denied ) {
-            return $denied;
+
+        if ( ! AICOM_Policy_Engine::check_option_allowlist( $key_record, $key ) ) {
+            return $this->err( 'DENIED_ALLOWLIST', "Option not in allowlist: $key", 'denied_allowlist', 403 );
         }
 
-        return $this->ok( [ 'key' => $key, 'value' => get_option( $key ) ] );
+        $value = get_option( $key );
+        return $this->ok( [ 'key' => $key, 'value' => $value ] );
     }
 
     public function handle_settings_set( array $args, array $key_record, bool $dry_run ): array {
@@ -654,18 +575,16 @@ class AICOM_Module_WooCommerce extends AICOM_Module_Base {
         if ( ! $key ) {
             return $this->err( 'MISSING_PARAM', 'Parameter key is required', 'validation_failed' );
         }
-        $denied = $this->setting_denied( $key, $key_record );
-        if ( $denied ) {
-            return $denied;
+
+        if ( ! AICOM_Policy_Engine::check_option_allowlist( $key_record, $key ) ) {
+            return $this->err( 'DENIED_ALLOWLIST', "Option not in allowlist: $key", 'denied_allowlist', 403 );
         }
 
         if ( $dry_run ) {
             return $this->ok( [ 'dry_run' => true, 'would_set_option' => $key ] );
         }
 
-        // WooCommerce keeps switches as yes/no; its texts may have simple HTML.
-        $clean = static fn( $v ) => is_bool( $v ) ? ( $v ? 'yes' : 'no' ) : ( is_string( $v ) ? wp_kses_post( $v ) : $v );
-        update_option( $key, is_array( $value ) ? map_deep( $value, $clean ) : $clean( $value ) );
+        update_option( $key, $value );
         return $this->ok( [ 'key' => $key, 'updated' => true ], [ 'target_type' => 'wc_setting', 'target_id' => $key ] );
     }
 

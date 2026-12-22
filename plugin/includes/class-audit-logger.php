@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * Structured audit logging to wp_aicom_logs.
  * All log entries record the full context needed for the Audit Logs UI filters.
@@ -83,34 +82,6 @@ class AICOM_Audit_Logger {
             'blocked_working_hours',
         ];
         return in_array( $row['status'] ?? '', $urgent_status, true );
-    }
-
-    // ── Retention ─────────────────────────────────────────────────────────
-
-    /**
-     * Daily: deletes rows older than 180 days, and refused requests without a key after 30. Undo doesn't read this
-     * table. add_filter( 'aicom_log_retention_days', fn() => 0 ) keeps everything.
-     */
-    public static function cleanup(): void {
-        global $wpdb;
-        $days = (int) apply_filters( 'aicom_log_retention_days', 180 );
-        if ( $days < 1 ) {
-            return;
-        }
-        $table = self::table();
-        $rules = [
-            [ '1=1', $days ],
-            [ "api_key_id IS NULL AND status IN ('auth_failed','rate_limited','parse_error','blocked_hard_lock','blocked_soft_lock')", min( 30, $days ) ],
-        ];
-        foreach ( $rules as [ $where, $age ] ) {
-            for ( $i = 0; $i < 20; $i++ ) { // in pieces, so a big table isn't locked for long; the rest goes tomorrow
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL, PluginCheck.Security.DirectDB.UnescapedDBParameter -- $table and $where are this method's own.
-                $n = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE $where AND created_at < %s LIMIT 5000", gmdate( 'Y-m-d H:i:s', time() - $age * DAY_IN_SECONDS ) ) );
-                if ( $n < 5000 ) {
-                    break;
-                }
-            }
-        }
     }
 
     // ── Read ──────────────────────────────────────────────────────────────

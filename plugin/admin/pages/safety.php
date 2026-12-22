@@ -353,30 +353,6 @@ if ( $lock_state['effective_lock'] === 'hard_locked' ) {
         </div>
     </div>
 
-    <?php if ( is_multisite() ) : ?>
-    <!-- Scripts and iframes: the network administrator's decision, for every site -->
-    <div class="aicom-card">
-        <div class="aicom-card-head">
-            <h2 class="aicom-card-title"><?php esc_html_e( 'Scripts and iframes on this network', 'aicom' ); ?></h2>
-            <span class="aicom-badge"><?php echo get_site_option( AICOM_Html::NETWORK_OPTION ) ? esc_html__( 'Allowed', 'aicom' ) : esc_html__( 'Not allowed', 'aicom' ); ?></span>
-        </div>
-        <div class="aicom-card-body">
-            <p style="margin:0 0 14px;color:var(--aicom-text-sm);font-size:0.92em"><?php esc_html_e( 'Whether AI may save scripts and iframes in Elementor, custom fields and styles, on every site in the network. YouTube, Vimeo and Google Maps embeds always work. Each script or iframe added is announced and can be undone.', 'aicom' ); ?></p>
-            <?php if ( is_super_admin() ) : ?>
-            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin:0">
-                <?php wp_nonce_field( AICOM_Admin::NONCE_ACTION ); ?>
-                <input type="hidden" name="action" value="aicom_save" />
-                <input type="hidden" name="aicom_action" value="set_network_scripts" />
-                <p><label><input type="checkbox" name="network_scripts" value="1" <?php checked( (bool) get_site_option( AICOM_Html::NETWORK_OPTION ) ); ?> /> <?php esc_html_e( 'Allow scripts and iframes on all sites', 'aicom' ); ?></label></p>
-                <button type="submit" class="button button-primary"><?php esc_html_e( 'Save', 'aicom' ); ?></button>
-            </form>
-            <?php else : ?>
-            <p style="margin:0;font-size:0.88em"><?php esc_html_e( 'Only a network administrator can change this.', 'aicom' ); ?></p>
-            <?php endif; ?>
-        </div>
-    </div>
-    <?php endif; ?>
-
     <!-- IP Rate Limits -->
     <?php
     $rate_limited_ips = AICOM_Tool_Router::list_rate_limited_ips();

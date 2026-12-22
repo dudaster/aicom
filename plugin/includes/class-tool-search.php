@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * Keyword search over AICOM's tool catalog (backs the `tools/search` MCP
  * tool, see modules/class-wp-core.php::handle_tools_search()).

@@ -18,10 +18,6 @@ if ( $edited ) {
 
 // ── Scope tree (single source of truth: AICOM_Auth::scope_tree) ────────────
 $scope_tree      = AICOM_Auth::scope_tree();
-foreach ( $scope_tree as &$aicom_group ) {
-    unset( $aicom_group['write.unfiltered_html'] ); // kept only for AICOMBase; the key's "Scripts and iframes" setting decides
-}
-unset( $aicom_group );
 $scope_tree_flat = AICOM_Auth::scope_flat();
 
 // Implications map for UI hints — when a manage.X checkbox is ticked, the
@@ -352,17 +348,6 @@ $keys = $wpdb->get_results(
                             <label class="aicom-toggle-label">
                                 <input type="checkbox" name="dry_run_only" value="1" <?php checked( $edit_dry_run ); ?> />
                                 <?php esc_html_e( 'Force all write operations to dry-run mode for this key', 'aicom' ); ?>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Scripts and iframes -->
-                    <div class="aicom-field-row">
-                        <label class="aicom-field-label"><?php esc_html_e( 'Scripts and iframes', 'aicom' ); ?></label>
-                        <div class="aicom-field-control">
-                            <label class="aicom-toggle-label">
-                                <input type="checkbox" name="no_scripts" value="1" <?php checked( ! empty( $edit_restrictions['no_scripts'] ) ); ?> />
-                                <?php esc_html_e( 'Don\'t let this key save them in Elementor, custom fields or styles. YouTube, Vimeo and Google Maps embeds still work. When off, you get a notice each time one is added.', 'aicom' ); ?>
                             </label>
                         </div>
                     </div>
@@ -699,17 +684,6 @@ $keys = $wpdb->get_results(
                                 <label class="aicom-toggle-label">
                                     <input type="checkbox" name="dry_run_only" value="1" />
                                     <?php esc_html_e( 'Force all write operations to dry-run mode for this key', 'aicom' ); ?>
-                                </label>
-                            </div>
-                        </div>
-
-                        <!-- Scripts and iframes -->
-                        <div class="aicom-field-row">
-                            <label class="aicom-field-label"><?php esc_html_e( 'Scripts and iframes', 'aicom' ); ?></label>
-                            <div class="aicom-field-control">
-                                <label class="aicom-toggle-label">
-                                    <input type="checkbox" name="no_scripts" value="1" />
-                                    <?php esc_html_e( 'Don\'t let this key save them in Elementor, custom fields or styles. YouTube, Vimeo and Google Maps embeds still work. When off, you get a notice each time one is added.', 'aicom' ); ?>
                                 </label>
                             </div>
                         </div>

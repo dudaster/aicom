@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * API Key generation, validation, rotation, and revocation.
  *
@@ -51,7 +50,6 @@ class AICOM_Auth {
                 'manage.wordpress.settings' => [ __( 'WordPress options/settings',  'aicom' ), 'critical' ],
                 'manage.plugins'            => [ __( 'Plugin management & updates',  'aicom' ), 'critical' ],
                 'manage.backups'            => [ __( 'Backup & restore data',        'aicom' ), 'high' ],
-                'write.unfiltered_html'     => [ __( 'Write HTML with scripts and iframes (no longer needed)', 'aicom' ), 'low', __( 'Scripts and iframes are now saved without this permission. To stop a key from saving them, use its "Scripts and iframes" setting.', 'aicom' ) ],
                 'manage.security.hardening' => [ __( 'Security hardening switches', 'aicom' ), 'med', __( 'Turn security hardening on or off, such as disabling XML-RPC. Every change is snapshotted, so Restore session puts it back. Does not allow changing any other setting.', 'aicom' ) ],
             ],
             __( 'Integrations', 'aicom' ) => [
@@ -168,13 +166,6 @@ class AICOM_Auth {
         }
 
         return $row;
-    }
-
-    /** Whether an active key starts like this one. Cheap, unlike validate_key(). */
-    public static function prefix_exists( string $plain_key ): bool {
-        global $wpdb;
-        return strlen( $plain_key ) >= self::PREFIX_LEN + 2
-            && (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$wpdb->prefix}aicom_api_keys WHERE key_prefix = %s AND status = 'active' LIMIT 1", substr( $plain_key, 0, self::PREFIX_LEN ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
     }
 
     /**

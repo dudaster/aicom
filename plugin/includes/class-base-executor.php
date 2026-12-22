@@ -149,9 +149,6 @@ class AICOM_Base_Executor {
 
     // ── run ───────────────────────────────────────────────────────────────
 
-    /** A task from AICOMBase is running: its notices reach the owner there. */
-    public static bool $running = false;
-
     private static function run_tool( array $cmd, array $claims, array $scopes, string $tool, array $params, array $meta, array $session ): array {
         $tt      = (string) $claims['task_target_id'];
         $started = gmdate( 'Y-m-d\TH:i:s\Z' );
@@ -172,7 +169,6 @@ class AICOM_Base_Executor {
         $out = [ 'status' => 'failed', 'tool_id' => $tool, 'session_id' => (string) $claims['session_id'], 'started_at' => $started ];
         try {
             // The session belongs to AICOMBase's session; this execution's ephemeral key works inside it.
-            self::$running = true;
             AICOM_Sessions::attach_key( (int) $session['id'], $key_id );
             AICOM_Base_Events::task_started( (string) $claims['session_id'], $tt, (string) ( $session['name'] ?? $tool ) );
             {
@@ -213,7 +209,6 @@ class AICOM_Base_Executor {
         } catch ( \Throwable $e ) {
             $out['error'] = [ 'code' => 'EXECUTION_ERROR', 'message' => substr( $e->getMessage(), 0, 300 ) ];
         } finally {
-            self::$running = false;
             if ( $saved_auth === null ) {
                 unset( $_SERVER['HTTP_AUTHORIZATION'] );
             } else {

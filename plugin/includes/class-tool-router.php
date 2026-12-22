@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * Tool Router: 12-step validation pipeline per SPEC section 11.
  *
@@ -25,9 +24,6 @@ defined( 'ABSPATH' ) || exit;
  * 12.  Audit log + return MCP response
  */
 class AICOM_Tool_Router {
-
-    /** Requests in one JSON-RPC batch. */
-    private const MAX_BATCH = 20;
 
     /** Session ID of the active session for the current request (0 = none). */
     public static int $current_session_id = 0;
@@ -155,13 +151,6 @@ class AICOM_Tool_Router {
             if ( empty( $payload ) ) {
                 return self::build_gate_error( 'INVALID_REQUEST', 'Empty batch array', wp_generate_uuid4(), null );
             }
-            if ( count( $payload ) > self::MAX_BATCH ) {
-                return self::build_gate_error( 'INVALID_REQUEST', 'Nothing was run: a batch can have at most ' . self::MAX_BATCH . ' requests. Send the rest in another batch.', wp_generate_uuid4(), null );
-            }
-            // One answer and one log row for a batch without a key, not one per item.
-            if ( ! AICOM_Auth::extract_key_from_request() ) {
-                return self::early_error( 'auth_failed', 'API key missing', 401, wp_generate_uuid4(), $remote_ip, '', 'unknown', $start );
-            }
             $responses = [];
             foreach ( $payload as $item ) {
                 if ( ! is_array( $item ) ) {
@@ -172,9 +161,6 @@ class AICOM_Tool_Router {
                 $result = self::run( $item, $remote_ip, $protocol_version_header );
                 if ( $rpc_id !== null ) {
                     $responses[] = $result; // notifications (no id) are processed but not returned
-                }
-                if ( in_array( $result['error']['data']['code'] ?? $result['error']['code'] ?? '', [ 'AUTH_FAILED', 'RATE_LIMITED' ], true ) ) {
-                    return $responses ?: $result; // the rest would fail the same way
                 }
             }
             return $responses;
@@ -329,8 +315,7 @@ class AICOM_Tool_Router {
             $lock_status = $effective_lock === 'hard_locked' ? 'blocked_hard_lock' : 'blocked_soft_lock';
             $lock_code   = $effective_lock === 'hard_locked' ? 'HARD_LOCK_ACTIVE'  : 'SOFT_LOCK_ACTIVE';
 
-            // Nobody showed a key yet: what they sent isn't kept.
-            self::log_anonymous( [
+            AICOM_Audit_Logger::log( [
                 'request_id'  => $request_id,
                 'remote_ip'   => $remote_ip,
                 'tool_name'   => $tool_name,
@@ -339,6 +324,7 @@ class AICOM_Tool_Router {
                 'http_status' => 403,
                 'duration_ms' => self::elapsed( $start ),
                 'error_code'  => $lock_code,
+                'params_json' => self::safe_json( $arguments ),
             ] );
 
             return self::build_gate_error( $lock_code, ucwords( str_replace( '_', ' ', $lock_status ) ), $request_id, $rpc_id );
@@ -351,19 +337,14 @@ class AICOM_Tool_Router {
             return self::early_error( 'auth_failed', 'API key missing', 401, $request_id, $remote_ip, $tool_name, $tool_module, $start, 0, '', $rpc_id );
         }
 
-        // A blocked address still gets in with a real key: behind a proxy everyone may share one address. Only a key
-        // whose start matches is checked in full, so wrong ones stay cheap to refuse.
-        $limited = self::is_rate_limited( $remote_ip );
-        if ( $limited && ! AICOM_Auth::prefix_exists( $plain_key ) ) {
-            return self::early_error( 'rate_limited', 'Stopped: too many requests with a wrong API key from this address. A correct key still works right away. Check that the whole key was copied; otherwise wait about 15 minutes, or ask the site admin to clear the block (AICOM → Safety).', 429, $request_id, $remote_ip, $tool_name, $tool_module, $start, 0, '', $rpc_id );
+        if ( self::is_rate_limited( $remote_ip ) ) {
+            return self::early_error( 'rate_limited', 'Too many failed authentication attempts — try again later', 429, $request_id, $remote_ip, $tool_name, $tool_module, $start, 0, '', $rpc_id );
         }
 
         $key_record = AICOM_Auth::validate_key( $plain_key );
 
         if ( ! $key_record ) {
-            if ( ! $limited ) {
-                self::record_auth_failure( $remote_ip );
-            }
+            self::record_auth_failure( $remote_ip );
             // Detect truncated key: right prefix format but too short
             $expected_len = 55; // "aicom_" (6) + 8-char prefix + "_" (1) + 40-char hex
             $msg = 'Invalid or revoked API key';
@@ -380,13 +361,13 @@ class AICOM_Tool_Router {
         AICOM_Auth::maybe_auto_bind_ip( $key_record, $remote_ip );
 
         if ( ! AICOM_Auth::check_ip_allowlist( $key_record, $remote_ip ) ) {
-            return self::early_error( 'auth_failed', "Stopped: this API key only works from certain addresses, and this request came from $remote_ip. Ask the site admin to add it, or to reset the IP lock, on this key (AICOM → API Keys).", 403, $request_id, $remote_ip, $tool_name, $tool_module, $start, (int) $key_record['id'], $key_record['label'], $rpc_id );
+            return self::early_error( 'auth_failed', 'IP not in allowlist', 403, $request_id, $remote_ip, $tool_name, $tool_module, $start, (int) $key_record['id'], $key_record['label'], $rpc_id );
         }
 
         // Per-key Working Hours: optional schedule restriction, mirrors the
         // site-wide Safety schedule but scoped to this single key.
         if ( ! AICOM_Auth::check_working_hours( $key_record ) ) {
-            return self::early_error( 'blocked_working_hours', 'Stopped: this API key only works during the hours set by the site admin (AICOM → API Keys → Working Hours). Try again then, or ask them to change the hours.', 403, $request_id, $remote_ip, $tool_name, $tool_module, $start, (int) $key_record['id'], $key_record['label'], $rpc_id );
+            return self::early_error( 'blocked_working_hours', 'This key is outside its working hours', 403, $request_id, $remote_ip, $tool_name, $tool_module, $start, (int) $key_record['id'], $key_record['label'], $rpc_id );
         }
 
         $key_id    = (int) $key_record['id'];
@@ -453,7 +434,7 @@ class AICOM_Tool_Router {
         // ── Step 6: Scope check ───────────────────────────────────────────
         $missing_scopes = AICOM_Auth::missing_scopes( $key_record, $tool_meta['required_scopes'] );
         if ( $missing_scopes ) {
-            $hint = "Insufficient scope: $tool_name was not run. Required: " . implode( ', ', $missing_scopes ) . ', which this API key does not have. Ask the site admin to enable it (AICOM → API Keys), or do the job with the tools in tools/list, which shows what this key can use.';
+            $hint = 'Insufficient scope. Required: ' . implode( ', ', $missing_scopes ) . '. Ask the site admin to enable it on your API key.';
             return self::keyed_error( $request_id, $remote_ip, $key_id, $key_label, $tool_name, $tool_module, 'DENIED_SCOPE', $hint, 'denied_scope', 403, $arguments, $start, $rpc_id );
         }
 
@@ -658,8 +639,6 @@ class AICOM_Tool_Router {
                     ];
                 }
             } else {
-                $scripts = AICOM_Script_Watch::added( $journal['entries'] );
-                $undo    = [];
                 // Recorded even when the handler failed: what it changed before failing is put back too. The
                 // router's own snapshots of this call are superseded by it in Restore session.
                 try {
@@ -680,27 +659,6 @@ class AICOM_Tool_Router {
                             'session_id' => self::$current_session_id ? AICOM_Sessions::base_id_of( (int) self::$current_session_id ) : '',
                         ]
                     );
-                }
-                if ( $scripts && empty( $undo['backup_id'] ) ) {
-                    // A script or iframe stays only if Undo can take it out again.
-                    $back    = AICOM_Change_Journal::restore( [ 'entries' => $journal['entries'] ], true );
-                    $scripts = $back['failed'] ? $scripts : [];
-                    $result  = [
-                        'error'       => [
-                            'code'        => 'UNDO_UNAVAILABLE',
-                            'message'     => $back['failed']
-                                ? 'This change adds a script or iframe and Undo could not save it. Putting it back failed in part: ' . implode( '; ', array_slice( $back['failed'], 0, 5 ) ) . '. Tell the site admin.'
-                                : 'Stopped, and the site was put back as it was: this change adds a script or iframe, and Undo could not save it (usually it is too large). Make it in smaller steps, for example one page or one widget at a time.',
-                            'status_code' => 'error',
-                        ],
-                        'http_status' => 500,
-                    ];
-                }
-                if ( $scripts ) {
-                    $script_notice = AICOM_Script_Watch::report( $scripts, $tool_name, $key_label );
-                    if ( ! isset( $result['error'] ) ) {
-                        $result['notices'] = array_merge( [ $script_notice ], (array) ( $result['notices'] ?? [] ) );
-                    }
                 }
             }
         }
@@ -742,7 +700,7 @@ class AICOM_Tool_Router {
             'error_code'          => $is_error ? ( $result['error']['code'] ?? 'ERROR' ) : null,
             'error_message'       => $is_error ? ( $result['error']['message'] ?? '' ) : null,
             'params_json'         => self::safe_json( $arguments ),
-            'result_summary_json' => ! $is_error || ! empty( $scripts ) ? self::safe_json( ( $meta['summary'] ?? [] ) + ( ! empty( $scripts ) ? [ 'script_added' => $scripts ] : [] ) ) : null,
+            'result_summary_json' => ! $is_error ? self::safe_json( $meta['summary'] ?? [] ) : null,
         ] );
 
         // Tool-execution failure (handler ran and returned err(), or threw): per the MCP
@@ -828,7 +786,7 @@ class AICOM_Tool_Router {
         string $key_label = '',
         $rpc_id = null
     ): array {
-        $row = [
+        AICOM_Audit_Logger::log( [
             'request_id'    => $request_id,
             'remote_ip'     => $remote_ip,
             'api_key_id'    => $key_id ?: null,
@@ -840,35 +798,9 @@ class AICOM_Tool_Router {
             'duration_ms'   => self::elapsed( $start ),
             'error_code'    => strtoupper( $status_code ),
             'error_message' => $message,
-        ];
-        $key_id ? AICOM_Audit_Logger::log( $row ) : self::log_anonymous( $row );
+        ] );
 
         return self::build_gate_error( strtoupper( $status_code ), $message, $request_id, $rpc_id );
-    }
-
-    /**
-     * Logs a request refused before it showed a valid key: one row a minute for each address and kind of refusal, with
-     * how many there were since the last.
-     */
-    private static function log_anonymous( array $row ): void {
-        $packed = @inet_pton( $row['remote_ip'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-        $from   = $packed && strlen( $packed ) === 16 ? substr( $packed, 0, 8 ) : $row['remote_ip']; // an IPv6 user has a whole /64
-        $key    = 'aicom_anon_' . md5( $from . '|' . $row['status'] );
-        $seen   = get_transient( $key );
-        $seen   = is_array( $seen ) ? $seen : [ 'at' => 0, 'more' => 0 ];
-        if ( time() - $seen['at'] < MINUTE_IN_SECONDS ) {
-            ++$seen['more'];
-            set_transient( $key, $seen, HOUR_IN_SECONDS );
-            return;
-        }
-        if ( $seen['more'] ) {
-            $row['error_message'] = trim( ( $row['error_message'] ?? '' ) . " (and {$seen['more']} more since the last entry)" );
-        }
-        if ( ! AICOM_Tool_Registry::get( $row['tool_name'] ) ) {
-            $row['tool_name'] = $row['tool_name'] === 'tools/list' ? 'tools/list' : 'unknown'; // not whatever they sent
-        }
-        set_transient( $key, [ 'at' => time(), 'more' => 0 ], HOUR_IN_SECONDS );
-        AICOM_Audit_Logger::log( $row );
     }
 
     /**

@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * WPML module for AICOM.
  *
@@ -255,7 +254,7 @@ class AICOM_Module_WPML extends AICOM_Module_Base {
             return $this->err( 'NOT_FOUND', "Post $post_id not found", 'error', 404 );
         }
         if ( ! AICOM_Policy_Engine::check_language_allowlist( $key_record, $lang ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'languages', $lang ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Language not in allowlist: $lang", 'denied_allowlist', 403 );
         }
 
         if ( $dry_run ) {
@@ -445,7 +444,7 @@ class AICOM_Module_WPML extends AICOM_Module_Base {
             return $this->err( 'NOT_FOUND', "Term $term_id not found in $taxonomy", 'error', 404 );
         }
         if ( ! AICOM_Policy_Engine::check_language_allowlist( $key_record, $lang ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'languages', $lang ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Language not in allowlist: $lang", 'denied_allowlist', 403 );
         }
 
         if ( $dry_run ) {

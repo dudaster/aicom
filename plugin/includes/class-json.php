@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * PHP's json_encode() can't tell an empty associative array from an empty
  * list — [] always wins, never {}. Anywhere a value is documented/expected

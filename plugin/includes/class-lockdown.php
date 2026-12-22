@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * AICOM Lockdown — closes the non-AICOM write paths so that AI agents can
  * only modify the site through the AICOM MCP endpoint (audited, scoped,

@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * Tool Registry: single source of truth for all tool metadata.
  *

@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * WordPress Core Ops module.
  * Covers: site info, post types, taxonomies, posts, terms, meta, options, cache, plugins.
@@ -582,7 +581,7 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
         $post_type = sanitize_key( $args['post_type'] ?? 'post' );
 
         if ( ! AICOM_Policy_Engine::check_post_type_allowlist( $key_record, $post_type ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'post_types', $post_type ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Post type not in allowlist: $post_type", 'denied_allowlist', 403 );
         }
 
         $query_args = [
@@ -637,7 +636,7 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
         }
 
         if ( ! AICOM_Policy_Engine::check_post_type_allowlist( $key_record, $post->post_type ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'post_types', $post->post_type ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', 'Post type not in allowlist', 'denied_allowlist', 403 );
         }
 
         $taxonomies = get_object_taxonomies( $post->post_type );
@@ -685,12 +684,8 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
         }
 
         $post_type = sanitize_key( $args['post_type'] ?? 'post' );
-        if ( ! AICOM_Policy_Engine::is_content_type( $post_type ) ) {
-            return $this->err( 'DENIED_POST_TYPE', AICOM_Policy_Engine::content_type_text( $post_type ), 'validation_failed', 403 );
-        }
-
         if ( ! AICOM_Policy_Engine::check_post_type_allowlist( $key_record, $post_type ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'post_types', $post_type ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Post type not in allowlist: $post_type", 'denied_allowlist', 403 );
         }
 
         if ( $dry_run ) {
@@ -788,11 +783,7 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
         }
 
         if ( ! AICOM_Policy_Engine::check_post_type_allowlist( $key_record, $post->post_type ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'post_types', $post->post_type ), 'denied_allowlist', 403 );
-        }
-
-        if ( ! AICOM_Policy_Engine::is_content_type( $post->post_type ) ) {
-            return $this->err( 'DENIED_POST_TYPE', AICOM_Policy_Engine::content_type_text( $post->post_type ), 'validation_failed', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', 'Post type not in allowlist', 'denied_allowlist', 403 );
         }
 
         $notices = $this->builder_notices( $id, $args );
@@ -1020,7 +1011,7 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
         }
 
         if ( ! AICOM_Policy_Engine::check_taxonomy_allowlist( $key_record, $taxonomy ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'taxonomies', $taxonomy ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Taxonomy not in allowlist: $taxonomy", 'denied_allowlist', 403 );
         }
 
         $terms = get_terms( [ 'taxonomy' => $taxonomy, 'hide_empty' => false, 'number' => 200 ] );
@@ -1076,7 +1067,7 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
         }
 
         if ( ! AICOM_Policy_Engine::check_taxonomy_allowlist( $key_record, $taxonomy ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'taxonomies', $taxonomy ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Taxonomy not in allowlist: $taxonomy", 'denied_allowlist', 403 );
         }
 
         if ( $dry_run ) {
@@ -1297,7 +1288,7 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
 
         if ( $meta_key ) {
             if ( ! AICOM_Policy_Engine::check_meta_key_allowlist( $key_record, $meta_key ) ) {
-                return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'meta_keys', $meta_key ), 'denied_allowlist', 403 );
+                return $this->err( 'DENIED_ALLOWLIST', "Meta key not in allowlist: $meta_key", 'denied_allowlist', 403 );
             }
             $value = get_post_meta( $post_id, $meta_key, false );
             return $this->ok( [ 'post_id' => $post_id, 'meta_key' => $meta_key, 'values' => $value ] );
@@ -1318,17 +1309,15 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
         }
 
         if ( in_array( $meta_key, self::BLOCKED_META_KEYS, true ) ) {
-            return $this->err( 'DENIED_SYSTEM_KEY', "Stopped: WordPress keeps \"$meta_key\" itself, and a change would break its own records. Slug, dates and status are changed with wp.posts.update.", 'validation_failed', 403 );
+            return $this->err( 'DENIED_SYSTEM_KEY', "Meta key is reserved for WordPress internals: $meta_key", 'validation_failed', 403 );
         }
 
         if ( ! AICOM_Policy_Engine::check_meta_key_allowlist( $key_record, $meta_key ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'meta_keys', $meta_key ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Meta key not in allowlist: $meta_key", 'denied_allowlist', 403 );
         }
 
-        $meta_value = AICOM_Html::clean( $meta_value, $key_record, get_post_meta( $post_id, $meta_key, true ), $filtered, (string) $meta_key );
-
         if ( $dry_run ) {
-            return $this->ok( [ 'dry_run' => true, 'would_set' => [ 'post_id' => $post_id, 'meta_key' => $meta_key ] ] + ( $filtered ? [ 'notices' => [ AICOM_Html::notice( $filtered, $key_record ) ] ] : [] ) );
+            return $this->ok( [ 'dry_run' => true, 'would_set' => [ 'post_id' => $post_id, 'meta_key' => $meta_key ] ] );
         }
 
         // wp_slash() counteracts update_post_meta's internal wp_unslash(), preserving backslashes in JSON strings
@@ -1351,9 +1340,6 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
         ];
         if ( ! $verified ) {
             $response['warning'] = "Meta key '$meta_key' does not match the requested value after the write.";
-        }
-        if ( $filtered ) {
-            $response['notices'] = [ AICOM_Html::notice( $filtered, $key_record ) ];
         }
 
         return $this->ok( $response, [ 'target_type' => 'post_meta', 'target_id' => $post_id ] );
@@ -1380,19 +1366,14 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
             }
         }
         if ( $blocked ) {
-            return $this->err( 'DENIED_SYSTEM_KEY', 'Stopped, nothing was saved: WordPress keeps these fields itself: ' . implode( ', ', $blocked ) . '. Leave them out and send the rest; slug, dates and status are changed with wp.posts.update.', 'validation_failed', 403 );
+            return $this->err( 'DENIED_SYSTEM_KEY', 'Reserved WordPress meta keys: ' . implode( ', ', $blocked ), 'validation_failed', 403 );
         }
         if ( $denied ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'meta_keys', implode( ', ', $denied ) ), 'denied_allowlist', 403 );
-        }
-
-        $filtered = [];
-        foreach ( $meta as $key => $value ) {
-            $meta[ $key ] = AICOM_Html::clean( $value, $key_record, get_post_meta( $post_id, $key, true ), $filtered, (string) $key );
+            return $this->err( 'DENIED_ALLOWLIST', 'Meta keys not in allowlist: ' . implode( ', ', $denied ), 'denied_allowlist', 403 );
         }
 
         if ( $dry_run ) {
-            return $this->ok( [ 'dry_run' => true, 'would_set' => array_keys( $meta ) ] + ( $filtered ? [ 'notices' => [ AICOM_Html::notice( $filtered, $key_record ) ] ] : [] ) );
+            return $this->ok( [ 'dry_run' => true, 'would_set' => array_keys( $meta ) ] );
         }
 
         foreach ( $meta as $key => $value ) {
@@ -1421,9 +1402,6 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
         ];
         if ( ! $verified ) {
             $response['warning'] = 'Key(s) ' . implode( ', ', $mismatched ) . ' do not match the requested value after the write.';
-        }
-        if ( $filtered ) {
-            $response['notices'] = [ AICOM_Html::notice( $filtered, $key_record ) ];
         }
 
         return $this->ok( $response, [ 'target_type' => 'post_meta', 'target_id' => $post_id ] );
@@ -1480,11 +1458,11 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
         }
 
         if ( in_array( $meta_key, self::BLOCKED_META_KEYS, true ) ) {
-            return $this->err( 'DENIED_SYSTEM_KEY', "Stopped: WordPress keeps \"$meta_key\" itself, and a change would break its own records. Slug, dates and status are changed with wp.posts.update.", 'validation_failed', 403 );
+            return $this->err( 'DENIED_SYSTEM_KEY', "Meta key is reserved for WordPress internals: $meta_key", 'validation_failed', 403 );
         }
 
         if ( ! AICOM_Policy_Engine::check_meta_key_allowlist( $key_record, $meta_key ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'meta_keys', $meta_key ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Meta key not in allowlist: $meta_key", 'denied_allowlist', 403 );
         }
 
         if ( $dry_run ) {
@@ -1504,12 +1482,8 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
             return $this->err( 'MISSING_PARAM', 'Parameter option_name is required', 'validation_failed' );
         }
 
-        if ( AICOM_Policy_Engine::is_protected_option( $option_name ) ) {
-            return $this->err( 'DENIED_OPTION', "Stopped: \"$option_name\" is never available through this tool, whatever the key: it can hold secrets or decide who controls the site. Use wp.plugins.list for plugins and wp.roles.list for roles; AICOM's own settings are changed by the site admin in wp-admin.", 'validation_failed', 403 );
-        }
-
         if ( ! AICOM_Policy_Engine::check_option_allowlist( $key_record, $option_name ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'options', $option_name ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Option not in allowlist: $option_name", 'denied_allowlist', 403 );
         }
 
         $value = get_option( $option_name );
@@ -1524,12 +1498,8 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
             return $this->err( 'MISSING_PARAM', 'Parameter option_name is required', 'validation_failed' );
         }
 
-        if ( AICOM_Policy_Engine::is_protected_option( $option_name ) ) {
-            return $this->err( 'DENIED_OPTION', "Stopped: \"$option_name\" is never available through this tool, whatever the key: it can hold secrets or decide who controls the site. Use wp.plugins.list for plugins and wp.roles.list for roles; AICOM's own settings are changed by the site admin in wp-admin.", 'validation_failed', 403 );
-        }
-
         if ( ! AICOM_Policy_Engine::check_option_allowlist( $key_record, $option_name ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'options', $option_name ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Option not in allowlist: $option_name", 'denied_allowlist', 403 );
         }
 
         if ( $dry_run ) {

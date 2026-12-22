@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * ECS — Ele Custom Skin (free + pro) module.
  *
@@ -392,11 +391,6 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 			return $this->err( 'MISSING_PARAM', 'Parameter colors must be an array', 'validation_failed' );
 		}
 
-		$denied = $this->style_denied( $args['colors'], $key_record );
-		if ( $denied ) {
-			return $denied;
-		}
-
 		$id    = $this->require_string( $args, 'id' ) ?: $this->generate_id();
 		$entry = [ 'id' => $id, 'name' => $name, 'colors' => $args['colors'] ];
 
@@ -482,11 +476,6 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 			return $this->err( 'MISSING_PARAM', 'Parameter fonts must be an array', 'validation_failed' );
 		}
 
-		$denied = $this->style_denied( $args['fonts'], $key_record );
-		if ( $denied ) {
-			return $denied;
-		}
-
 		$id    = $this->require_string( $args, 'id' ) ?: $this->generate_id();
 		$entry = [ 'id' => $id, 'name' => $name, 'fonts' => $args['fonts'] ];
 
@@ -536,11 +525,6 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 		$name = $this->require_string( $args, 'name' );
 		if ( ! $name ) {
 			return $this->err( 'MISSING_PARAM', 'Parameter name is required', 'validation_failed' );
-		}
-
-		$denied = $this->style_denied( $args['styles'] ?? null, $key_record );
-		if ( $denied ) {
-			return $denied;
 		}
 
 		$id    = $this->require_string( $args, 'id' ) ?: $this->generate_id();
@@ -639,11 +623,6 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 		}
 		if ( ! isset( $args['css'] ) ) {
 			return $this->err( 'MISSING_PARAM', 'Parameter css is required', 'validation_failed' );
-		}
-
-		$denied = $this->style_denied( $args['css'], $key_record );
-		if ( $denied ) {
-			return $denied;
 		}
 
 		$id    = $this->require_string( $args, 'id' ) ?: $this->generate_id();
@@ -764,7 +743,7 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 		$entry     = [
 			'id'      => $id,
 			'name'    => $name,
-			'config'  => AICOM_Html::clean( $args['config'], $key_record, null, $filtered ),
+			'config'  => $args['config'],
 			'created' => $presets[ $id ]['created'] ?? time(),
 		];
 
@@ -776,7 +755,7 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 		update_option( self::OPT_DRB_PRESETS, $presets );
 
 		return $this->ok(
-			[ 'id' => $id, 'name' => $name, 'created' => $created ] + ( $filtered ? [ 'notices' => [ AICOM_Html::notice( $filtered, $key_record ) ] ] : [] ),
+			[ 'id' => $id, 'name' => $name, 'created' => $created ],
 			[ 'target_type' => 'ecs_drb_preset', 'target_id' => $id ]
 		);
 	}
@@ -820,9 +799,8 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 			return $this->err( 'INVALID_PARAM', 'source must be one of: ' . implode( ', ', $valid_sources ), 'validation_failed' );
 		}
 
-		$filtered      = [];
-		$source_config = isset( $args['source_config'] ) ? AICOM_Html::clean( (array) $args['source_config'], $key_record, null, $filtered ) : [];
-		$mapping       = isset( $args['mapping'] )       ? AICOM_Html::clean( (array) $args['mapping'], $key_record, null, $filtered )       : [];
+		$source_config = isset( $args['source_config'] ) ? (array) $args['source_config'] : [];
+		$mapping       = isset( $args['mapping'] )       ? (array) $args['mapping']       : [];
 
 		$binding_key = $element_id . ':' . $control_key;
 		$binding     = [
@@ -846,7 +824,7 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 		update_option( self::OPT_DRB_BINDING_INDEX, $index, false );
 
 		return $this->ok(
-			[ 'post_id' => $post_id, 'binding_key' => $binding_key, 'source' => $source ] + ( $filtered ? [ 'notices' => [ AICOM_Html::notice( $filtered, $key_record ) ] ] : [] ),
+			[ 'post_id' => $post_id, 'binding_key' => $binding_key, 'source' => $source ],
 			[ 'target_type' => 'ecs_drb_binding', 'target_id' => "$post_id:$binding_key" ]
 		);
 	}
@@ -882,18 +860,6 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 	}
 
 	// ── Private Helpers ────────────────────────────────────────────────────
-
-	/** The refusal for CSS, colors or fonts with "<" in them, in values or names, or null. CSS hardly ever needs it. */
-	private function style_denied( $value, array $key_record ): ?array {
-		if ( AICOM_Html::unfiltered( $key_record ) || strpos( maybe_serialize( $value ) ?? '', '<' ) === false ) {
-			return null;
-		}
-		return $this->err(
-			'INVALID_CSS',
-			'Stopped, nothing was saved: there is a "<" in the CSS, colors or fonts, and it could end the style block and start a script. In an inline SVG write it as %3C; in a media query use min-width/max-width. Scripts are not allowed here: the site admin decides that on this API key (AICOM → API Keys), or for a network in AICOM → Safety.',
-			'validation_failed'
-		);
-	}
 
 	private function find_in_option( string $option_key, array $args ): ?array {
 		return $this->find_by_id_or_name( get_option( $option_key, [] ), $args );

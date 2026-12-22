@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * Polylang Ops module.
  * Dependency: Polylang must be active (pll_languages_list function exists).
@@ -265,7 +264,7 @@ class AICOM_Module_Polylang extends AICOM_Module_Base {
         }
 
         if ( ! AICOM_Policy_Engine::check_language_allowlist( $key_record, $lang ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'languages', $lang ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Language not in allowlist: $lang", 'denied_allowlist', 403 );
         }
 
         if ( $dry_run ) {
@@ -549,7 +548,7 @@ class AICOM_Module_Polylang extends AICOM_Module_Base {
         }
 
         if ( ! AICOM_Policy_Engine::check_language_allowlist( $key_record, $language ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'languages', $language ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Language not in allowlist: $language", 'denied_allowlist', 403 );
         }
 
         $resolved = $this->resolve_original( $args );
@@ -627,7 +626,7 @@ class AICOM_Module_Polylang extends AICOM_Module_Base {
         }
 
         if ( ! AICOM_Policy_Engine::check_language_allowlist( $key_record, $lang ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'languages', $lang ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Language not in allowlist: $lang", 'denied_allowlist', 403 );
         }
 
         if ( $dry_run ) {
@@ -764,10 +763,6 @@ class AICOM_Module_Polylang extends AICOM_Module_Base {
             $post_type = 'post';
         }
 
-        if ( ! AICOM_Policy_Engine::is_content_type( $post_type ) ) {
-            return $this->err( 'DENIED_POST_TYPE', AICOM_Policy_Engine::content_type_text( $post_type ), 'validation_failed', 403 );
-        }
-
         if ( $source_language === $target_language ) {
             return $this->err( 'INVALID_PARAM', "target_language ($target_language) is the same as the source language ($source_language)", 'validation_failed' );
         }
@@ -776,10 +771,10 @@ class AICOM_Module_Polylang extends AICOM_Module_Base {
         // was already established by a prior (separately-authorized) action; this tool is
         // just reading and referencing it, not assigning it, so it shouldn't be re-gated here.
         if ( $from_scratch && ! AICOM_Policy_Engine::check_language_allowlist( $key_record, $source_language ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'languages', $source_language ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Language not in allowlist: $source_language", 'denied_allowlist', 403 );
         }
         if ( ! AICOM_Policy_Engine::check_language_allowlist( $key_record, $target_language ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'languages', $target_language ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Language not in allowlist: $target_language", 'denied_allowlist', 403 );
         }
 
         if ( $dry_run ) {

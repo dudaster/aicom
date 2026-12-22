@@ -52,14 +52,8 @@ class AICOM_Base_Wake {
             }
         }
         if ( ! $v['ok'] ) {
-            // Reported once a minute for each reason.
-            $seen = 'aicom_wake_' . md5( (string) $v['error'] );
-            if ( get_transient( $seen ) ) {
-                return new WP_REST_Response( [ 'ok' => false, 'error' => $v['error'] ], 401 );
-            }
-            set_transient( $seen, 1, MINUTE_IN_SECONDS );
             if ( in_array( $v['error'], [ 'bad_signature', 'wrong_audience', 'wrong_issuer', 'malformed_token', 'replayed' ], true ) ) {
-                AICOM_Base_Events::security( 'credential_anomaly', 'low', [ 'reason' => 'wake_' . $v['error'] ], true );
+                AICOM_Base_Events::security( 'credential_anomaly', 'high', [ 'reason' => 'wake_' . $v['error'] ] );
             }
             AICOM_Base_Connection::audit( 'base.wake', 'blocked', [ 'reason' => $v['error'] ] );
             return new WP_REST_Response( [ 'ok' => false, 'error' => $v['error'] ], 401 );

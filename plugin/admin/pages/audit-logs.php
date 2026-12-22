@@ -365,7 +365,7 @@ $active_tab_norm = ( $active_tab === 'filters' ) ? 'logs' : $active_tab;
                         ?>
                             <tr>
                                 <td class="aicom-key-date"><?php echo esc_html( $format_log_time( $log['created_at'] ) ); ?></td>
-                                <td><code style="font-size:0.78em"><?php echo esc_html( $log['tool_name'] ); ?></code><?php foreach ( AICOM_Script_Watch::in_log( $log ) as $script_line ) : ?><br><span class="description">&#9888; <?php echo esc_html( $script_line ); ?></span><?php endforeach; ?></td>
+                                <td><code style="font-size:0.78em"><?php echo esc_html( $log['tool_name'] ); ?></code></td>
                                 <td><?php if ( $tool_cls ) : ?><span class="aicom-class-<?php echo esc_attr( $tool_cls ); ?>" style="font-size:0.72em;padding:2px 7px;border-radius:999px;white-space:nowrap"><?php echo esc_html( $class_labels[ $tool_cls ] ?? $tool_cls ); ?></span><?php else : ?>—<?php endif; ?></td>
                                 <td><span class="aicom-status <?php echo esc_attr( $status_cls ); ?>"><?php echo esc_html( $log['status'] ); ?></span></td>
                                 <td class="aicom-key-date"><?php echo $log['duration_ms'] !== null ? esc_html( $log['duration_ms'] ) . 'ms' : '—'; ?></td>
@@ -485,7 +485,7 @@ $active_tab_norm = ( $active_tab === 'filters' ) ? 'logs' : $active_tab;
                 ?>
                     <tr>
                         <td class="aicom-key-date"><?php echo esc_html( $format_log_time( $log['created_at'] ) ); ?></td>
-                        <td><code style="font-size:0.78em"><?php echo esc_html( $log['tool_name'] ); ?></code><?php foreach ( AICOM_Script_Watch::in_log( $log ) as $script_line ) : ?><br><span class="description">&#9888; <?php echo esc_html( $script_line ); ?></span><?php endforeach; ?></td>
+                        <td><code style="font-size:0.78em"><?php echo esc_html( $log['tool_name'] ); ?></code></td>
                         <td><span class="aicom-status <?php echo esc_attr( $status_cls ); ?>"><?php echo esc_html( $log['status'] ); ?></span></td>
                         <td class="aicom-key-date"><?php echo $log['duration_ms'] !== null ? esc_html( $log['duration_ms'] ) . 'ms' : '—'; ?></td>
                         <td style="font-size:0.84em"><?php echo esc_html( $log['api_key_label'] ?: '—' ); ?></td>

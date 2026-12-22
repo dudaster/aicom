@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * Database schema management and migrations.
  * Handles three tables: api_keys, logs, backups.

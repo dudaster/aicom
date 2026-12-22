@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * Users and Roles Ops module.
  * Includes anti-lockout guards to prevent removing the last admin.
@@ -38,14 +37,13 @@ class AICOM_Module_Users extends AICOM_Module_Base {
             'class'            => 'admin_sensitive',
             'required_scopes'  => [ 'manage.users' ],
             'supports_dry_run' => true,
-            'description'      => 'Create a new WordPress user. Roles that can manage the site or write scripts (administrator, editor, shop manager), and users who have one, also need the manage.roles permission and confirm=true.',
+            'description'      => 'Create a new WordPress user.',
             'input_schema'     => [
                 'user_login'   => [ 'type' => 'string', 'required' => true ],
                 'user_email'   => [ 'type' => 'string', 'required' => true ],
                 'user_pass'    => [ 'type' => 'string' ],
                 'display_name' => [ 'type' => 'string' ],
                 'role'         => [ 'type' => 'string', 'default' => 'subscriber' ],
-                'confirm'      => [ 'type' => 'boolean', 'description' => 'Must be true for a user or role that can manage the site.' ],
             ],
             'handler'          => [ $this, 'handle_users_create' ],
         ] );
@@ -53,14 +51,13 @@ class AICOM_Module_Users extends AICOM_Module_Base {
         $this->register( 'wp.users.update', [
             'class'           => 'admin_sensitive',
             'required_scopes' => [ 'manage.users' ],
-            'description'     => 'Update an existing user (email, names). Roles that can manage the site or write scripts (administrator, editor, shop manager), and users who have one, also need the manage.roles permission and confirm=true.',
+            'description'     => 'Update an existing user (email, display_name, role).',
             'input_schema'    => [
                 'id'           => [ 'type' => 'integer', 'required' => true ],
                 'user_email'   => [ 'type' => 'string' ],
                 'display_name' => [ 'type' => 'string' ],
                 'first_name'   => [ 'type' => 'string' ],
                 'last_name'    => [ 'type' => 'string' ],
-                'confirm'      => [ 'type' => 'boolean', 'description' => 'Must be true for a user or role that can manage the site.' ],
             ],
             'handler'         => [ $this, 'handle_users_update' ],
         ] );
@@ -95,11 +92,10 @@ class AICOM_Module_Users extends AICOM_Module_Base {
         $this->register( 'wp.users.add_role', [
             'class'           => 'admin_sensitive',
             'required_scopes' => [ 'manage.users' ],
-            'description'     => 'Add an additional role to a user. Roles that can manage the site or write scripts (administrator, editor, shop manager), and users who have one, also need the manage.roles permission and confirm=true.',
+            'description'     => 'Add an additional role to a user.',
             'input_schema'    => [
                 'id'   => [ 'type' => 'integer', 'required' => true ],
                 'role' => [ 'type' => 'string', 'required' => true ],
-                'confirm'      => [ 'type' => 'boolean', 'description' => 'Must be true for a user or role that can manage the site.' ],
             ],
             'handler'         => [ $this, 'handle_users_add_role' ],
         ] );
@@ -221,12 +217,6 @@ class AICOM_Module_Users extends AICOM_Module_Base {
             return $this->err( 'INVALID_EMAIL', 'Invalid email address', 'validation_failed' );
         }
 
-        $role = sanitize_key( $args['role'] ?? 'subscriber' );
-        $denied = $this->privilege_denied( $args, $key_record, $dry_run, null, $role );
-        if ( $denied ) {
-            return $denied;
-        }
-
         if ( $dry_run ) {
             return $this->ok( [ 'dry_run' => true, 'would_create_user' => $username ] );
         }
@@ -236,7 +226,7 @@ class AICOM_Module_Users extends AICOM_Module_Base {
             'user_email'   => sanitize_email( $email ),
             'user_pass'    => $args['user_pass'] ?? wp_generate_password( 16 ),
             'display_name' => sanitize_text_field( $args['display_name'] ?? $username ),
-            'role'         => $role,
+            'role'         => sanitize_key( $args['role'] ?? 'subscriber' ),
         ];
 
         $id = wp_insert_user( $user_data );
@@ -257,14 +247,8 @@ class AICOM_Module_Users extends AICOM_Module_Base {
             return $this->err( 'MISSING_PARAM', 'Parameter id is required', 'validation_failed' );
         }
 
-        $user = get_user_by( 'ID', $id );
-        if ( ! $user ) {
+        if ( ! get_user_by( 'ID', $id ) ) {
             return $this->err( 'NOT_FOUND', "User $id not found", 'error', 404 );
-        }
-
-        $denied = $this->privilege_denied( $args, $key_record, $dry_run, $user, '' );
-        if ( $denied ) {
-            return $denied;
         }
 
         if ( $dry_run ) {
@@ -299,11 +283,6 @@ class AICOM_Module_Users extends AICOM_Module_Base {
             return $this->err( 'NOT_FOUND', "User $id not found", 'error', 404 );
         }
 
-        $denied = $this->privilege_denied( $args, $key_record, $dry_run, $user, '' );
-        if ( $denied ) {
-            return $denied;
-        }
-
         // Anti-lockout guard: cannot delete the last administrator
         if ( $this->is_last_admin( $id ) ) {
             return $this->err( 'ANTI_LOCKOUT', 'Cannot delete the last administrator account', 'validation_failed', 409 );
@@ -336,11 +315,6 @@ class AICOM_Module_Users extends AICOM_Module_Base {
             return $this->err( 'NOT_FOUND', "User $id not found", 'error', 404 );
         }
 
-        $denied = $this->privilege_denied( $args, $key_record, $dry_run, $user, $role );
-        if ( $denied ) {
-            return $denied;
-        }
-
         // Anti-lockout: if removing admin role from last admin
         if ( $role !== 'administrator' && $this->is_last_admin( $id ) ) {
             return $this->err( 'ANTI_LOCKOUT', 'Cannot remove administrator role from the last admin', 'validation_failed', 409 );
@@ -370,11 +344,6 @@ class AICOM_Module_Users extends AICOM_Module_Base {
             return $this->err( 'NOT_FOUND', "User $id not found", 'error', 404 );
         }
 
-        $denied = $this->privilege_denied( $args, $key_record, $dry_run, $user, $role );
-        if ( $denied ) {
-            return $denied;
-        }
-
         if ( $dry_run ) {
             return $this->ok( [ 'dry_run' => true, 'would_add_role' => $role ] );
         }
@@ -397,11 +366,6 @@ class AICOM_Module_Users extends AICOM_Module_Base {
         $user = get_user_by( 'ID', $id );
         if ( ! $user ) {
             return $this->err( 'NOT_FOUND', "User $id not found", 'error', 404 );
-        }
-
-        $denied = $this->privilege_denied( $args, $key_record, $dry_run, $user, $role );
-        if ( $denied ) {
-            return $denied;
         }
 
         if ( $role === 'administrator' && $this->is_last_admin( $id ) ) {
@@ -506,7 +470,7 @@ class AICOM_Module_Users extends AICOM_Module_Base {
         // Cannot delete built-in roles
         $builtin = [ 'administrator', 'editor', 'author', 'contributor', 'subscriber' ];
         if ( in_array( $slug, $builtin, true ) ) {
-            return $this->err( 'PROTECTED_ROLE', "Stopped: \"$slug\" is one of WordPress's own roles and users depend on it. Change what it can do with wp.roles.update_caps, or delete a role you created.", 'validation_failed', 409 );
+            return $this->err( 'PROTECTED_ROLE', "Cannot delete built-in role: $slug", 'validation_failed', 409 );
         }
 
         if ( ! get_role( $slug ) ) {
@@ -534,46 +498,6 @@ class AICOM_Module_Users extends AICOM_Module_Base {
             'user_email'   => $user->user_email,
             'roles'        => $user->roles,
         ];
-    }
-
-    /** Capabilities of the roles that manage the site. */
-    private const PRIVILEGES = [
-        'manage_options', 'unfiltered_html', 'unfiltered_upload', 'edit_users', 'create_users', 'promote_users', 'delete_users', 'remove_users',
-        'install_plugins', 'activate_plugins', 'update_plugins', 'edit_plugins', 'delete_plugins', 'install_themes', 'switch_themes', 'update_themes',
-        'edit_themes', 'delete_themes', 'edit_files', 'update_core', 'import', 'export', 'manage_network',
-    ];
-
-    private static function is_privileged( array $caps ): bool {
-        return (bool) array_intersect( self::PRIVILEGES, array_keys( array_filter( $caps ) ) );
-    }
-
-    /**
-     * The refusal for touching $user or giving or taking $role, or null. A user or a role with PRIVILEGES needs
-     * manage.roles and confirm=true.
-     */
-    private function privilege_denied( array $args, array $key_record, bool $dry_run, ?WP_User $user, string $role ): ?array {
-        if ( $role !== '' && ! get_role( $role ) ) { // WordPress would store an unknown role as a capability
-            return $this->err( 'INVALID_ROLE', "Stopped: role \"$role\" doesn't exist here. wp.roles.list shows the roles; author, contributor and subscriber are always there.", 'validation_failed' );
-        }
-        if ( $user && is_multisite() ) {
-            if ( is_super_admin( $user->ID ) ) {
-                return $this->err( 'PROTECTED_USER', 'Stopped: this user is a network administrator, with control over every site in the network. Only another network administrator can change them, in Network Admin → Users.', 'validation_failed', 403 );
-            }
-            if ( ! is_user_member_of_blog( $user->ID ) ) {
-                return $this->err( 'NOT_FOUND', "User {$user->ID} not found", 'error', 404 );
-            }
-        }
-        // allcaps, not has_cap(): what the user has, without what this request's key is granted.
-        if ( ! ( $user && self::is_privileged( $user->allcaps ) ) && ! ( $role !== '' && self::is_privileged( get_role( $role )->capabilities ) ) ) {
-            return null;
-        }
-        if ( ! AICOM_Auth::check_scopes( $key_record, [ 'manage.roles' ] ) ) {
-            return $this->err( 'DENIED_SCOPE', 'Stopped: this user or role can manage the site, so the API key also needs the manage.roles permission. Without it you can work with authors, contributors, subscribers and customers; for this one, ask the site admin to enable manage.roles or to do it in wp-admin → Users.', 'denied_scope', 403 );
-        }
-        if ( ! $dry_run && ( $args['confirm'] ?? null ) !== true ) {
-            return $this->err( 'CONFIRM_REQUIRED', 'Not done yet: this user or role can manage the site. Check with the person you work for, then repeat the same call with confirm: true.', 'validation_failed' );
-        }
-        return null;
     }
 
     /**

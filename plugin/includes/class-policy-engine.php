@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * Policy Engine: lock × tool-class permission matrix + allowlist checks.
  *
@@ -41,19 +40,6 @@ class AICOM_Policy_Engine {
 
     // ── Allowlist Checks (delegate to key restrictions_json) ──────────────
 
-    /** Types that are not content: writing one changes the site's settings, design, menus or code. */
-    private const NOT_CONTENT = [
-        'customize_changeset', 'custom_css', 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_navigation', 'nav_menu_item',
-        'revision', 'oembed_cache', 'user_request', 'wp_font_family', 'wp_font_face',
-        'wpcode', 'elementor_snippet', 'custom-css-js', // code snippets of WPCode, Elementor Pro, Simple Custom CSS and JS
-    ];
-
-    /** Whether the post tools may write this type: one people edit in wp-admin or see on the site. */
-    public static function is_content_type( string $post_type ): bool {
-        $type = get_post_type_object( $post_type );
-        return $type && ( $type->public || $type->show_ui ) && ! in_array( $post_type, self::NOT_CONTENT, true );
-    }
-
     public static function check_post_type_allowlist( array $key_record, string $post_type ): bool {
         $r = self::restrictions( $key_record );
         return empty( $r['post_types'] ) || in_array( $post_type, $r['post_types'], true );
@@ -67,18 +53,6 @@ class AICOM_Policy_Engine {
     public static function check_meta_key_allowlist( array $key_record, string $meta_key ): bool {
         $r = self::restrictions( $key_record );
         return empty( $r['meta_keys'] ) || in_array( $meta_key, $r['meta_keys'], true );
-    }
-
-    /** WordPress's own secret keys, when wp-config.php doesn't have them. */
-    private const SECRET_OPTIONS = [ 'auth_key', 'auth_salt', 'secure_auth_key', 'secure_auth_salt', 'logged_in_key', 'logged_in_salt', 'nonce_key', 'nonce_salt', 'secret_key', 'secret' ];
-
-    /** Options the option tools never read or write, whatever the key: AICOM's own, temporary data, active plugins, roles. */
-    public static function is_protected_option( string $option ): bool {
-        $name = strtolower( trim( $option ) );
-        // The database compares names more loosely than PHP (case, accents, invisible characters): only plain names pass.
-        return ! preg_match( '/^[\x21-\x7e]+(?: +[\x21-\x7e]+)*$/D', $name )
-            || preg_match( '/^(?:aicom_|_transient_|_site_transient_)|user_roles$/', $name )
-            || in_array( $name, array_merge( [ 'active_plugins', 'active_sitewide_plugins' ], self::SECRET_OPTIONS ), true );
     }
 
     public static function check_option_allowlist( array $key_record, string $option_key ): bool {
@@ -130,44 +104,9 @@ class AICOM_Policy_Engine {
      * a full ~100-tool schema dump; opt-in per key so capable models keep
      * seeing everything up front, unchanged.
      */
-    /** "Don't save scripts and iframes" on the key. */
-    public static function no_scripts( array $key_record ): bool {
-        return ! empty( self::restrictions( $key_record )['no_scripts'] );
-    }
-
     public static function compact_tools( array $key_record ): bool {
         $r = self::restrictions( $key_record );
         return ! empty( $r['compact_tools'] );
-    }
-
-    // ── What a refusal says: what was stopped, why, what to do instead ────
-
-    /** @param string $kind a key of restrictions_json; @param string $what the item it is about, e.g. "#12" */
-    public static function limit_text( array $key_record, string $kind, string $value, string $what = '' ): string {
-        $names = [ 'post_types' => 'post types', 'taxonomies' => 'taxonomies', 'meta_keys' => 'custom fields', 'options' => 'options', 'languages' => 'languages', 'file_paths' => 'folders' ];
-        $list  = (array) ( self::restrictions( $key_record )[ $kind ] ?? [] );
-        if ( ! $list ) { // only folders are closed until some are allowed
-            return "Stopped: no folder is allowed for this API key, so file tools don't work with it. For images and documents use media.upload, or ask the site admin to add the folder to File Paths on this key (AICOM → API Keys).";
-        }
-        return sprintf(
-            'Stopped: %s%s is outside this API key\'s limits. It may only work with these %s: %s. Use one of those, or ask the site admin to add it under Resource Restrictions on this key (AICOM → API Keys).',
-            $what !== '' ? "$what is \"" : '"',
-            $value . '"' . ( $what !== '' ? ', which' : '' ),
-            $names[ $kind ],
-            implode( ', ', $list )
-        );
-    }
-
-    /** For a type is_content_type() refuses. */
-    public static function content_type_text( string $post_type ): string {
-        if ( ! get_post_type_object( $post_type ) ) {
-            return "Stopped: post type \"$post_type\" doesn't exist here. wp.post_types.list shows the ones that do.";
-        }
-        $instead = [
-            'nav_menu_item'    => 'Use the wp.menus.* tools for menus.',
-            'elementor_snippet' => 'Code snippets are added by the site admin in Elementor → Custom Code.',
-        ][ $post_type ] ?? 'The site admin can change it in wp-admin (Appearance, or the plugin it belongs to). Posts, pages and other content types work here.';
-        return "Stopped: \"$post_type\" holds site settings, design or code, not content, so the post tools don't write it. $instead";
     }
 
     // ── Private Helpers ───────────────────────────────────────────────────

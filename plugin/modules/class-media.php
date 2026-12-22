@@ -1,5 +1,4 @@
 <?php
-defined( 'ABSPATH' ) || exit;
 /**
  * Media and Files Ops module.
  * Covers WordPress media library and controlled file operations.
@@ -7,7 +6,7 @@ defined( 'ABSPATH' ) || exit;
 class AICOM_Module_Media extends AICOM_Module_Base {
 
     // Blocked file extensions (executable / dangerous)
-    const BLOCKED_EXTENSIONS = [ 'php', 'phar', 'sh', 'bash', 'exe', 'bat', 'cmd', 'msi', 'dll', 'so', 'py', 'rb', 'pl', 'cgi', 'fcgi', 'asp', 'aspx', 'jsp', 'ini', 'config', 'htaccess', 'htpasswd' ];
+    const BLOCKED_EXTENSIONS = [ 'php', 'phar', 'sh', 'bash', 'exe', 'bat', 'cmd', 'msi', 'dll', 'so', 'py', 'rb', 'pl', 'cgi', 'htaccess', 'htpasswd' ];
 
     public function get_module_name(): string {
         return 'media';
@@ -167,7 +166,7 @@ class AICOM_Module_Media extends AICOM_Module_Base {
         }
 
         if ( $name && $this->is_blocked_extension( $name ) ) {
-            return $this->err( 'BLOCKED_EXTENSION', 'Stopped: this file name has an extension a server could run or read as settings (such as php or htaccess). Images, documents, fonts, CSV, JSON and ZIP work. If it is only text, send it as .txt.', 'validation_failed', 400 );
+            return $this->err( 'BLOCKED_EXTENSION', 'File extension is not allowed', 'validation_failed', 400 );
         }
 
         if ( $dry_run ) {
@@ -316,7 +315,7 @@ class AICOM_Module_Media extends AICOM_Module_Base {
         }
         // The router's snapshot of the post refuses a post type outside the key's allowlist, so the write does too.
         if ( ! AICOM_Policy_Engine::check_post_type_allowlist( $key_record, $post->post_type ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'post_types', $post->post_type ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', "Post type not in allowlist: {$post->post_type}", 'denied_allowlist', 403 );
         }
 
         $previous_id = (int) get_post_thumbnail_id( $post_id );
@@ -368,7 +367,7 @@ class AICOM_Module_Media extends AICOM_Module_Base {
         }
 
         if ( ! AICOM_Policy_Engine::check_file_path_allowlist( $key_record, $path ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'file_paths', $path ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', 'Path not in allowlist', 'denied_allowlist', 403 );
         }
 
         if ( ! is_dir( $path ) ) {
@@ -408,7 +407,7 @@ class AICOM_Module_Media extends AICOM_Module_Base {
         }
 
         if ( ! AICOM_Policy_Engine::check_file_path_allowlist( $key_record, $path ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'file_paths', $path ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', 'Path not in allowlist', 'denied_allowlist', 403 );
         }
 
         // Hard-block writes to the plugin directory — plugin folders are deleted on
@@ -416,11 +415,11 @@ class AICOM_Module_Media extends AICOM_Module_Base {
         $real_path       = realpath( $path ) ?: $path;
         $real_plugin_dir = rtrim( realpath( WP_PLUGIN_DIR ) ?: WP_PLUGIN_DIR, '/' ) . '/';
         if ( strpos( rtrim( $real_path, '/' ) . '/', $real_plugin_dir ) === 0 ) {
-            return $this->err( 'DENIED_PLUGIN_DIR', 'Stopped: files in the plugins folder are lost when a plugin updates, and can be opened by anyone. Use a folder under wp-content/uploads, or media.upload.', 'validation_failed', 400 );
+            return $this->err( 'DENIED_PLUGIN_DIR', 'Writes to the plugin directory are not allowed', 'validation_failed', 400 );
         }
 
         if ( $this->is_blocked_extension( $name ) ) {
-            return $this->err( 'BLOCKED_EXTENSION', 'Stopped: this file name has an extension a server could run or read as settings (such as php or htaccess). Images, documents, fonts, CSV, JSON and ZIP work. If it is only text, send it as .txt.', 'validation_failed', 400 );
+            return $this->err( 'BLOCKED_EXTENSION', 'File extension is not allowed', 'validation_failed', 400 );
         }
 
         if ( $dry_run ) {
@@ -453,7 +452,7 @@ class AICOM_Module_Media extends AICOM_Module_Base {
         }
 
         if ( ! AICOM_Policy_Engine::check_file_path_allowlist( $key_record, $filepath ) ) {
-            return $this->err( 'DENIED_ALLOWLIST', AICOM_Policy_Engine::limit_text( $key_record, 'file_paths', $filepath ), 'denied_allowlist', 403 );
+            return $this->err( 'DENIED_ALLOWLIST', 'Path not in allowlist', 'denied_allowlist', 403 );
         }
 
         if ( ! file_exists( $filepath ) ) {
@@ -497,16 +496,8 @@ class AICOM_Module_Media extends AICOM_Module_Base {
     }
 
     private function is_blocked_extension( string $filename ): bool {
-        // The name as it will be written, and every part after a dot.
-        foreach ( [ $filename, sanitize_file_name( $filename ) ] as $name ) {
-            foreach ( array_slice( explode( '.', strtolower( $name ) ), 1 ) as $ext ) {
-                $ext = trim( $ext, " \t\n\r\0\x0B_" );
-                if ( in_array( $ext, self::BLOCKED_EXTENSIONS, true ) || preg_match( '/^(?:php\d*|phps|pht|phtml|phtm|shtml?)$/', $ext ) ) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        $ext = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
+        return in_array( $ext, self::BLOCKED_EXTENSIONS, true );
     }
 
     private function is_safe_url( string $url ): bool {
