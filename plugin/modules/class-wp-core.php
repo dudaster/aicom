@@ -1504,6 +1504,10 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
             return $this->err( 'MISSING_PARAM', 'Parameter option_name is required', 'validation_failed' );
         }
 
+        if ( AICOM_Policy_Engine::is_protected_option( $option_name ) ) {
+            return $this->err( 'DENIED_OPTION', "This option can't be read or changed with this tool: $option_name", 'validation_failed', 403 );
+        }
+
         if ( ! AICOM_Policy_Engine::check_option_allowlist( $key_record, $option_name ) ) {
             return $this->err( 'DENIED_ALLOWLIST', "Option not in allowlist: $option_name", 'denied_allowlist', 403 );
         }
@@ -1518,6 +1522,10 @@ class AICOM_Module_WP_Core extends AICOM_Module_Base {
 
         if ( ! $option_name ) {
             return $this->err( 'MISSING_PARAM', 'Parameter option_name is required', 'validation_failed' );
+        }
+
+        if ( AICOM_Policy_Engine::is_protected_option( $option_name ) ) {
+            return $this->err( 'DENIED_OPTION', "This option can't be read or changed with this tool: $option_name", 'validation_failed', 403 );
         }
 
         if ( ! AICOM_Policy_Engine::check_option_allowlist( $key_record, $option_name ) ) {

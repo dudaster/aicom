@@ -69,6 +69,18 @@ class AICOM_Policy_Engine {
         return empty( $r['meta_keys'] ) || in_array( $meta_key, $r['meta_keys'], true );
     }
 
+    /** WordPress's own secret keys, when wp-config.php doesn't have them. */
+    private const SECRET_OPTIONS = [ 'auth_key', 'auth_salt', 'secure_auth_key', 'secure_auth_salt', 'logged_in_key', 'logged_in_salt', 'nonce_key', 'nonce_salt', 'secret_key', 'secret' ];
+
+    /** Options the option tools never read or write, whatever the key: AICOM's own, temporary data, active plugins, roles. */
+    public static function is_protected_option( string $option ): bool {
+        $name = strtolower( trim( $option ) );
+        // The database compares names more loosely than PHP (case, accents, invisible characters): only plain names pass.
+        return ! preg_match( '/^[\x21-\x7e]+(?: +[\x21-\x7e]+)*$/D', $name )
+            || preg_match( '/^(?:aicom_|_transient_|_site_transient_)|user_roles$/', $name )
+            || in_array( $name, array_merge( [ 'active_plugins', 'active_sitewide_plugins' ], self::SECRET_OPTIONS ), true );
+    }
+
     public static function check_option_allowlist( array $key_record, string $option_key ): bool {
         $r = self::restrictions( $key_record );
         return empty( $r['options'] ) || in_array( $option_key, $r['options'], true );

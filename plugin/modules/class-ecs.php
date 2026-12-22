@@ -392,6 +392,11 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 			return $this->err( 'MISSING_PARAM', 'Parameter colors must be an array', 'validation_failed' );
 		}
 
+		$denied = $this->style_denied( $args['colors'], $key_record );
+		if ( $denied ) {
+			return $denied;
+		}
+
 		$id    = $this->require_string( $args, 'id' ) ?: $this->generate_id();
 		$entry = [ 'id' => $id, 'name' => $name, 'colors' => $args['colors'] ];
 
@@ -477,6 +482,11 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 			return $this->err( 'MISSING_PARAM', 'Parameter fonts must be an array', 'validation_failed' );
 		}
 
+		$denied = $this->style_denied( $args['fonts'], $key_record );
+		if ( $denied ) {
+			return $denied;
+		}
+
 		$id    = $this->require_string( $args, 'id' ) ?: $this->generate_id();
 		$entry = [ 'id' => $id, 'name' => $name, 'fonts' => $args['fonts'] ];
 
@@ -526,6 +536,11 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 		$name = $this->require_string( $args, 'name' );
 		if ( ! $name ) {
 			return $this->err( 'MISSING_PARAM', 'Parameter name is required', 'validation_failed' );
+		}
+
+		$denied = $this->style_denied( $args['styles'] ?? null, $key_record );
+		if ( $denied ) {
+			return $denied;
 		}
 
 		$id    = $this->require_string( $args, 'id' ) ?: $this->generate_id();
@@ -624,6 +639,11 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 		}
 		if ( ! isset( $args['css'] ) ) {
 			return $this->err( 'MISSING_PARAM', 'Parameter css is required', 'validation_failed' );
+		}
+
+		$denied = $this->style_denied( $args['css'], $key_record );
+		if ( $denied ) {
+			return $denied;
 		}
 
 		$id    = $this->require_string( $args, 'id' ) ?: $this->generate_id();
@@ -744,7 +764,7 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 		$entry     = [
 			'id'      => $id,
 			'name'    => $name,
-			'config'  => $args['config'],
+			'config'  => AICOM_Html::clean( $args['config'], $key_record ),
 			'created' => $presets[ $id ]['created'] ?? time(),
 		];
 
@@ -861,6 +881,18 @@ class AICOM_Module_ECS extends AICOM_Module_Base {
 	}
 
 	// ── Private Helpers ────────────────────────────────────────────────────
+
+	/** The refusal for CSS, colors or fonts with "<" in them, in values or names, or null. CSS hardly ever needs it. */
+	private function style_denied( $value, array $key_record ): ?array {
+		if ( AICOM_Html::unfiltered( $key_record ) || strpos( maybe_serialize( $value ) ?? '', '<' ) === false ) {
+			return null;
+		}
+		return $this->err(
+			'INVALID_CSS',
+			'"<" is not allowed in CSS, colors or fonts. In an inline SVG write it as %3C; in a media query use min-width/max-width. To keep it, the site admin has to allow "' . AICOM_Html::SCOPE . '" on this API key.',
+			'validation_failed'
+		);
+	}
 
 	private function find_in_option( string $option_key, array $args ): ?array {
 		return $this->find_by_id_or_name( get_option( $option_key, [] ), $args );
