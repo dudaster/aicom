@@ -3,7 +3,7 @@
 ## Layout
 
 - `plugin/` — what ships to WordPress.org and staging, and nothing else. Code paths below are inside it.
-- `tests/` — command line only, mounted at `/aicom-tests` in the container, outside the web folder:
+- `tests/` — kept out of this repository; command line only, mounted at `/aicom-tests` in the container, outside the web folder:
   `docker compose exec -T wp php -d opcache.jit=0 -d memory_limit=1024M /aicom-tests/smoke.php`
 - `docs/` — internal notes and wire contracts.
 - `release.sh` — checks `plugin/` and copies it to the SVN trunk; it never commits.
