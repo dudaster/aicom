@@ -12,7 +12,7 @@ class AICOM_Html {
     /** On multisite: set by a network administrator (AICOM → Safety), for every site in the network. */
     const NETWORK_OPTION = 'aicom_network_allow_scripts';
 
-    /** What keeps scripts and iframes from being saved with this key: '' (nothing), 'key', 'network' or 'site'. */
+    /** What keeps scripts and iframes from being saved with this key: '' (nothing), 'key' or 'network'. */
     public static function blocked_by( array $key_record ): string {
         if ( AICOM_Policy_Engine::no_scripts( $key_record ) ) {
             return 'key';
@@ -20,7 +20,7 @@ class AICOM_Html {
         if ( is_multisite() && ! get_site_option( self::NETWORK_OPTION ) ) {
             return 'network';
         }
-        return defined( 'DISALLOW_UNFILTERED_HTML' ) && DISALLOW_UNFILTERED_HTML ? 'site' : '';
+        return '';
     }
 
     public static function unfiltered( array $key_record ): bool {
@@ -55,7 +55,6 @@ class AICOM_Html {
         $why     = [
             'key'     => 'This API key is set not to save them; the site admin can change that in AICOM → API Keys.',
             'network' => 'On this network a network administrator has to allow them first, in AICOM → Safety.',
-            'site'    => 'This site turns them off for everyone, with DISALLOW_UNFILTERED_HTML in wp-config.php.',
         ][ self::blocked_by( $key_record ) ] ?? '';
         $instead = in_array( self::FRAMES, $removed, true )
             ? ' Embeds from YouTube (/embed/), Vimeo (player.vimeo.com/video/) and Google Maps (Share → Embed a map) are kept; for another site use a link.'
