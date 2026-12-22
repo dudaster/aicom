@@ -22,6 +22,33 @@ define( 'AICOM_VERSION', '3.28.0' );
 define( 'AICOM_DIR',     plugin_dir_path( __FILE__ ) );
 define( 'AICOM_URL',     plugin_dir_url( __FILE__ ) );
 
+// ── Only WordPress runs this plugin ─────────────────────────────────────────
+// None of its files is a page of its own: a web request for one of them ends here.
+( static function (): void {
+    if ( PHP_SAPI === 'cli' || empty( $_SERVER['SCRIPT_FILENAME'] ) ) {
+        return;
+    }
+    $script = realpath( sanitize_text_field( wp_unslash( $_SERVER['SCRIPT_FILENAME'] ) ) );
+    $own    = realpath( AICOM_DIR );
+    if ( $script && $own && strpos( wp_normalize_path( $script ), trailingslashit( wp_normalize_path( $own ) ) ) === 0 ) {
+        status_header( 404 );
+        exit;
+    }
+} )();
+
+// Development files older versions came with stay behind when the plugin is updated by copying files over it.
+add_action( 'admin_init', static function (): void {
+    if ( ! is_dir( AICOM_DIR . 'tests' ) ) {
+        return;
+    }
+    foreach ( array_merge( glob( AICOM_DIR . 'tests/test-*.php' ) ?: [], [ AICOM_DIR . 'tests/smoke.php', AICOM_DIR . 'tests/seed-demo-sessions.php' ] ) as $file ) {
+        if ( is_file( $file ) ) {
+            wp_delete_file( $file );
+        }
+    }
+    @rmdir( AICOM_DIR . 'tests' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- stays when something else is in it.
+} );
+
 // ── PHP 8.0 string-function polyfills ────────────────────────────────────────
 // "Requires PHP: 7.4" above is a real, tested floor (a real user's host is on
 // PHP 7.4) — str_contains()/str_starts_with()/str_ends_with() are PHP 8.0+
