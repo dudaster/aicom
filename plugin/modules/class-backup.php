@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Backup and Restore Ops module.
  * Stores snapshots in wp_aicom_backups table.

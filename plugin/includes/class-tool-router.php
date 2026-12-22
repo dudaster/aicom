@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Tool Router: 12-step validation pipeline per SPEC section 11.
  *
@@ -673,6 +674,22 @@ class AICOM_Tool_Router {
             }
         }
 
+        // ── Step 10b: Mark what is worth a look (never stops anything) ────
+        $review = [];
+        if ( ! $is_dry_run ) {
+            try {
+                $review = AICOM_Review::reasons( $tool_name, $arguments, $result, $journal, (int) self::$current_session_id );
+                if ( $review ) {
+                    $review_notice = AICOM_Review::notice( $review, (int) self::$current_session_id );
+                    if ( ! isset( $result['error'] ) ) {
+                        $result['notices'] = array_merge( (array) ( $result['notices'] ?? [] ), [ $review_notice ] );
+                    }
+                }
+            } catch ( Throwable $e ) {
+                $review = [ 'Could not be checked: ' . $e->getMessage() ];
+            }
+        }
+
         // ── Step 11: Touch key ────────────────────────────────────────────
         AICOM_Auth::touch_key( $key_id, $remote_ip );
 
@@ -700,7 +717,7 @@ class AICOM_Tool_Router {
             'error_code'          => $is_error ? ( $result['error']['code'] ?? 'ERROR' ) : null,
             'error_message'       => $is_error ? ( $result['error']['message'] ?? '' ) : null,
             'params_json'         => self::safe_json( $arguments ),
-            'result_summary_json' => ! $is_error ? self::safe_json( $meta['summary'] ?? [] ) : null,
+            'result_summary_json' => ! $is_error || $review ? self::safe_json( ( $is_error ? [] : ( $meta['summary'] ?? [] ) ) + ( $review ? [ AICOM_Review::CODE => $review ] : [] ) ) : null,
         ] );
 
         // Tool-execution failure (handler ran and returned err(), or threw): per the MCP

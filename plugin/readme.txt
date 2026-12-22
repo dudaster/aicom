@@ -3,7 +3,7 @@ Contributors: dudaster
 Tags: mcp, ai, automation, rest-api, ai-agent
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 3.28.0
+Stable tag: 3.28.1
 Requires PHP: 7.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -191,6 +191,12 @@ You can pause or disconnect at any time from the AICOMBase page; disconnecting s
 7. **Welcome wizard** — Two questions to get started: which AI you use (or AICOMBase), and what it should be allowed to do.
 
 == Changelog ==
+
+= 3.28.1 =
+
+* New: what an AI does with a higher risk than usual is marked for review in AICOM → Activity, on the action and on its session, with the reason: a script or iframe added, an account that can manage the site, an important setting, a file that can hold code, many deletions. Nothing is stopped for it; Undo works as before.
+* Changed: creating, changing or deleting users who can manage the site (administrators, editors, shop managers) needs the "manage.roles" permission on the API key and a confirmation. Other users work as before.
+* Changed: scripts and iframes in Elementor and custom fields are saved again without an extra permission. The "Write HTML with scripts and iframes" permission from 3.28.0 is gone.
 
 = 3.28.0 =
 
@@ -638,6 +644,9 @@ You can pause or disconnect at any time from the AICOMBase page; disconnecting s
 * Admin UI: Dashboard, API Keys, Audit Logs, Safety, Modules, Backups pages
 
 == Upgrade Notice ==
+
+= 3.28.1 =
+Higher-risk AI actions are marked for review, with the reason. Changing administrator accounts needs an extra permission and a confirmation.
 
 = 3.28.0 =
 For sites connected to AICOMBase: it can now tell which plugins make a slow site slow. You can turn this off on the AICOMBase page.

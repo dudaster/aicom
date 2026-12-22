@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Polylang Ops module.
  * Dependency: Polylang must be active (pll_languages_list function exists).

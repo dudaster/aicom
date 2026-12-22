@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * WooCommerce Ops module — products, categories, attributes, settings.
  * Dependency: WooCommerce must be active.

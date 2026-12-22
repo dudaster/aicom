@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Structured audit logging to wp_aicom_logs.
  * All log entries record the full context needed for the Audit Logs UI filters.
@@ -117,6 +118,10 @@ class AICOM_Audit_Logger {
         if ( ! empty( $filters['session_id'] ) ) {
             $where[]  = 'session_id = %d';
             $params[] = (int) $filters['session_id'];
+        }
+        if ( ! empty( $filters['review'] ) ) {
+            $where[]  = 'result_summary_json LIKE %s';
+            $params[] = '%"' . AICOM_Review::CODE . '":%';
         }
         if ( ! empty( $filters['date_from'] ) ) {
             $where[]  = 'created_at >= %s';

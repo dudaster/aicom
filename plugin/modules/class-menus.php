@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * WordPress Menus module — nav menus and menu items.
  * Uses WP core APIs only; no plugin dependency.

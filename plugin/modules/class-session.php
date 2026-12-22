@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Session module: session.open and session.close tools.
  * Agents must open a named session before executing any write operations.

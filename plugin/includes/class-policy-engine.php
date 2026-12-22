@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Policy Engine: lock × tool-class permission matrix + allowlist checks.
  *

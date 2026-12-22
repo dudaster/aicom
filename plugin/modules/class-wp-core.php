@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * WordPress Core Ops module.
  * Covers: site info, post types, taxonomies, posts, terms, meta, options, cache, plugins.

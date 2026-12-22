@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 /**
  * Session CRUD: open/close/query for named agent sessions.
  * One active session per API key. Sessions gate write-tool execution.
@@ -291,7 +292,7 @@ class AICOM_Sessions {
         global $wpdb;
         return $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT tool_name, tool_class, status, duration_ms, target_type, target_id, created_at
+                "SELECT tool_name, tool_class, status, duration_ms, target_type, target_id, result_summary_json, created_at
                  FROM {$wpdb->prefix}aicom_logs
                  WHERE session_id = %d
                  ORDER BY created_at ASC",

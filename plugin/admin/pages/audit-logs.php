@@ -46,6 +46,19 @@ if ( $filter_date ) {
     $sessions = AICOM_Sessions::get_all( [ 'date_from' => $graph_from, 'date_to' => $graph_to ] );
 }
 
+// Logs of each session, and how many of its calls are marked for review.
+$session_rows = $session_marks = [];
+if ( $active_tab === 'sessions' ) {
+    foreach ( $sessions as $s ) {
+        $session_rows[ (int) $s['id'] ]  = AICOM_Sessions::get_logs( (int) $s['id'] );
+        $session_marks[ (int) $s['id'] ] = count( array_filter( array_map( [ 'AICOM_Review', 'of_log' ], $session_rows[ (int) $s['id'] ] ) ) );
+    }
+}
+$only_review = ! empty( $_GET['review'] );
+if ( $only_review && $active_tab === 'sessions' ) {
+    $sessions = array_values( array_filter( $sessions, static fn( $s ) => $session_marks[ (int) $s['id'] ] > 0 ) );
+}
+
 $session_base_url = add_query_arg( [ 'page' => 'aicom-audit-logs', 'tab' => 'sessions' ], admin_url( 'admin.php' ) );
 
 // ── Logs tab data ──────────────────────────────────────────────────────
@@ -54,6 +67,7 @@ $filter_status     = sanitize_key( wp_unslash( $_GET['status'] ?? '' ) );
 $filter_key_id     = absint( wp_unslash( $_GET['api_key_id'] ?? 0 ) );
 $filter_ip         = sanitize_text_field( wp_unslash( $_GET['remote_ip'] ?? '' ) );
 $filter_session_id = absint( wp_unslash( $_GET['session_id'] ?? 0 ) );
+$filter_review  = ! empty( $_GET['review'] );
 $filter_period  = sanitize_key( wp_unslash( $_GET['period'] ?? 'today' ) );
 $filter_from    = sanitize_text_field( wp_unslash( $_GET['date_from'] ?? '' ) );
 $filter_to      = sanitize_text_field( wp_unslash( $_GET['date_to'] ?? '' ) );
@@ -110,6 +124,7 @@ $filters = array_filter( [
     'api_key_id' => $filter_key_id ?: null,
     'remote_ip'  => $filter_ip,
     'session_id' => $filter_session_id ?: null,
+    'review'     => $filter_review,
     'date_from'  => $filter_from,
     'date_to'    => $filter_to,
 ] );
@@ -287,6 +302,7 @@ $active_tab_norm = ( $active_tab === 'filters' ) ? 'logs' : $active_tab;
                 <?php esc_html_e( 'Sessions', 'aicom' ); ?>
                 <span style="font-size:0.75em;font-weight:400;color:var(--aicom-text-sm);margin-left:6px"><?php echo count( $sessions ); ?> <?php esc_html_e( 'total', 'aicom' ); ?></span>
             </h2>
+            <a style="font-size:0.78em" href="<?php echo esc_url( add_query_arg( array_filter( [ 'graph_offset' => $graph_offset, 'session_date' => $filter_date, 'review' => $only_review ? 0 : 1 ] ), $session_base_url ) ); ?>"><?php echo $only_review ? esc_html__( 'Show all', 'aicom' ) : esc_html__( 'Only to review', 'aicom' ); ?></a>
         </div>
         <div class="aicom-card-body" style="padding:0 16px 16px">
             <?php if ( empty( $sessions ) ) : ?>
@@ -295,7 +311,7 @@ $active_tab_norm = ( $active_tab === 'filters' ) ? 'logs' : $active_tab;
             <?php foreach ( $sessions as $s ) :
                 $is_open     = $s['status'] === 'open';
                 $session_date = substr( (string) $s['opened_at'], 0, 10 );
-                $session_logs = AICOM_Sessions::get_logs( (int) $s['id'] );
+                $session_logs = $session_rows[ (int) $s['id'] ];
             ?>
             <div class="aicom-session <?php echo ( $highlight_session === (int) $s['id'] ) ? 'is-highlighted' : ''; ?>"
                  id="session-<?php echo (int) $s['id']; ?>"
@@ -304,6 +320,12 @@ $active_tab_norm = ( $active_tab === 'filters' ) ? 'logs' : $active_tab;
                     <span class="aicom-session-name"><?php echo esc_html( $s['name'] ); ?></span>
                     <?php if ( $is_open ) : ?>
                     <span class="aicom-badge-active"><?php esc_html_e( 'Active', 'aicom' ); ?></span>
+                    <?php endif; ?>
+                    <?php if ( $session_marks[ (int) $s['id'] ] ) : ?>
+                    <span class="aicom-badge aicom-badge-warning" title="<?php esc_attr_e( 'Something in this session has a higher risk than usual. Open it to see what.', 'aicom' ); ?>">&#9888; <?php
+                        /* translators: %d: number of actions */
+                        echo esc_html( sprintf( __( '%d to review', 'aicom' ), $session_marks[ (int) $s['id'] ] ) );
+                    ?></span>
                     <?php endif; ?>
                     <?php if ( ( $s['source'] ?? 'local' ) === 'aicombase' ) : ?>
                     <span class="aicom-badge-active" style="background:#f1e8d6;color:#c44a20;border-color:#f4b896" title="<?php esc_attr_e( 'Opened by AICOMBase for an AI agent. Closing it here stops the agent from doing anything more in it.', 'aicom' ); ?>"><?php esc_html_e( 'AICOMBase', 'aicom' ); ?></span>
@@ -365,7 +387,7 @@ $active_tab_norm = ( $active_tab === 'filters' ) ? 'logs' : $active_tab;
                         ?>
                             <tr>
                                 <td class="aicom-key-date"><?php echo esc_html( $format_log_time( $log['created_at'] ) ); ?></td>
-                                <td><code style="font-size:0.78em"><?php echo esc_html( $log['tool_name'] ); ?></code></td>
+                                <td><code style="font-size:0.78em"><?php echo esc_html( $log['tool_name'] ); ?></code><?php foreach ( AICOM_Review::of_log( $log ) as $why ) : ?><br><span class="aicom-badge aicom-badge-warning" style="margin-top:4px;white-space:normal">&#9888; <?php echo esc_html( $why ); ?></span><?php endforeach; ?></td>
                                 <td><?php if ( $tool_cls ) : ?><span class="aicom-class-<?php echo esc_attr( $tool_cls ); ?>" style="font-size:0.72em;padding:2px 7px;border-radius:999px;white-space:nowrap"><?php echo esc_html( $class_labels[ $tool_cls ] ?? $tool_cls ); ?></span><?php else : ?>—<?php endif; ?></td>
                                 <td><span class="aicom-status <?php echo esc_attr( $status_cls ); ?>"><?php echo esc_html( $log['status'] ); ?></span></td>
                                 <td class="aicom-key-date"><?php echo $log['duration_ms'] !== null ? esc_html( $log['duration_ms'] ) . 'ms' : '—'; ?></td>
@@ -389,7 +411,7 @@ $active_tab_norm = ( $active_tab === 'filters' ) ? 'logs' : $active_tab;
     <div class="aicom-card">
         <div class="aicom-card-head">
             <h2 class="aicom-card-title"><?php esc_html_e( 'Filter', 'aicom' ); ?></h2>
-            <?php if ( $filter_tool || $filter_status || $filter_key_id || $filter_ip || $filter_session_id || $filter_period !== 'today' ) : ?>
+            <?php if ( $filter_tool || $filter_status || $filter_key_id || $filter_ip || $filter_session_id || $filter_review || $filter_period !== 'today' ) : ?>
             <a href="<?php echo esc_url( $base_url ); ?>" style="font-size:0.78em;color:var(--aicom-text-sm)"><?php esc_html_e( 'Reset filters', 'aicom' ); ?></a>
             <?php endif; ?>
         </div>
@@ -427,6 +449,8 @@ $active_tab_norm = ( $active_tab === 'filters' ) ? 'logs' : $active_tab;
                         </option>
                         <?php endforeach; ?>
                     </select>
+
+                    <label><input type="checkbox" name="review" value="1" <?php checked( $filter_review ); ?> /> <?php esc_html_e( 'Only to review', 'aicom' ); ?></label>
 
                     <select name="period" id="aicom-period-select">
                         <?php foreach ( $period_options as $pk => $pl ) : ?>
@@ -485,7 +509,7 @@ $active_tab_norm = ( $active_tab === 'filters' ) ? 'logs' : $active_tab;
                 ?>
                     <tr>
                         <td class="aicom-key-date"><?php echo esc_html( $format_log_time( $log['created_at'] ) ); ?></td>
-                        <td><code style="font-size:0.78em"><?php echo esc_html( $log['tool_name'] ); ?></code></td>
+                        <td><code style="font-size:0.78em"><?php echo esc_html( $log['tool_name'] ); ?></code><?php foreach ( AICOM_Review::of_log( $log ) as $why ) : ?><br><span class="aicom-badge aicom-badge-warning" style="margin-top:4px;white-space:normal">&#9888; <?php echo esc_html( $why ); ?></span><?php endforeach; ?></td>
                         <td><span class="aicom-status <?php echo esc_attr( $status_cls ); ?>"><?php echo esc_html( $log['status'] ); ?></span></td>
                         <td class="aicom-key-date"><?php echo $log['duration_ms'] !== null ? esc_html( $log['duration_ms'] ) . 'ms' : '—'; ?></td>
                         <td style="font-size:0.84em"><?php echo esc_html( $log['api_key_label'] ?: '—' ); ?></td>
@@ -505,7 +529,8 @@ $active_tab_norm = ( $active_tab === 'filters' ) ? 'logs' : $active_tab;
                     'api_key_id' => $filter_key_id ?: null,
                     'remote_ip'  => $filter_ip,
                     'period'     => $filter_period,
-                    'date_from'  => $filter_from,
+                    'review'     => $filter_review,
+    'date_from'  => $filter_from,
                     'date_to'    => $filter_to,
                 ] );
                 $base = admin_url( 'admin.php' ) . '?' . http_build_query( $pagination_args );
