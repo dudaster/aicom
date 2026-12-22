@@ -196,6 +196,7 @@ You can pause or disconnect at any time from the AICOMBase page; disconnecting s
 
 * New, for sites connected to AICOMBase: when the site is slow, AICOMBase can ask which plugins take the time. AICOM loads your home page up to three times and sends plugin and theme names with their timings, never content or visitor data. You can turn it off on the AICOM → AICOMBase page. The External services section lists what is sent.
 * Fixed: inspections for AICOMBase reported OPcache as missing even when it was on.
+* Improved: stricter file name checks for uploads.
 
 = 3.27.1 =
 

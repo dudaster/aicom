@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 class AICOM_Module_Media extends AICOM_Module_Base {
 
     // Blocked file extensions (executable / dangerous)
-    const BLOCKED_EXTENSIONS = [ 'php', 'phar', 'sh', 'bash', 'exe', 'bat', 'cmd', 'msi', 'dll', 'so', 'py', 'rb', 'pl', 'cgi', 'htaccess', 'htpasswd' ];
+    const BLOCKED_EXTENSIONS = [ 'php', 'phar', 'sh', 'bash', 'exe', 'bat', 'cmd', 'msi', 'dll', 'so', 'py', 'rb', 'pl', 'cgi', 'fcgi', 'asp', 'aspx', 'jsp', 'ini', 'config', 'htaccess', 'htpasswd' ];
 
     public function get_module_name(): string {
         return 'media';
@@ -497,8 +497,16 @@ class AICOM_Module_Media extends AICOM_Module_Base {
     }
 
     private function is_blocked_extension( string $filename ): bool {
-        $ext = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
-        return in_array( $ext, self::BLOCKED_EXTENSIONS, true );
+        // The name as it will be written, and every part after a dot: some servers run "a.php.txt" too.
+        foreach ( [ $filename, sanitize_file_name( $filename ) ] as $name ) {
+            foreach ( array_slice( explode( '.', strtolower( $name ) ), 1 ) as $ext ) {
+                $ext = trim( $ext, " \t\n\r\0\x0B_" );
+                if ( in_array( $ext, self::BLOCKED_EXTENSIONS, true ) || preg_match( '/^(?:php\d*|phps|pht|phtml|phtm|shtml?)$/', $ext ) ) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private function is_safe_url( string $url ): bool {
