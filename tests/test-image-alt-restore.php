@@ -5,6 +5,7 @@
  * non-reversible, so an AI fix of 8 alt texts couldn't be undone).
  * Run: docker compose exec -T wp php wp-content/plugins/aicom/tests/test-image-alt-restore.php --allow-root
  */
+if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 
 define( 'DOING_AJAX', true );
 $_SERVER['HTTP_HOST']   = 'localhost';

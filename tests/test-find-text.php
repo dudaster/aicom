@@ -7,6 +7,7 @@
  * (text.still_elsewhere). A change visitors see purges its cached pages.
  * Run: docker compose exec -T wp php wp-content/plugins/aicom/tests/test-find-text.php
  */
+if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 
 define( 'DOING_AJAX', true );
 $_SERVER['HTTP_HOST']   = 'localhost';

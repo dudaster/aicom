@@ -13,6 +13,7 @@
  * Run: docker compose exec -T wp php -d opcache.jit=0 -d memory_limit=512M wp-content/plugins/aicom/tests/test-undo-journal.php --allow-root
  * One case, with the differing rows in full: add -e UNDO_CASE=wp.terms.delete after `exec`.
  */
+if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 
 define( 'DOING_AJAX', true );
 $_SERVER['HTTP_HOST']   = 'localhost';

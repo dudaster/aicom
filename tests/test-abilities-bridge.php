@@ -15,6 +15,7 @@
  * Cleans up what it creates. Run:
  *   docker compose exec -T wp php -d memory_limit=512M /var/www/html/wp-content/plugins/aicom/tests/test-abilities-bridge.php
  */
+if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 
 define( 'DOING_AJAX', true );
 $_SERVER['HTTP_HOST']   = 'localhost';

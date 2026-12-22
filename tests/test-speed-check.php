@@ -7,6 +7,7 @@
  *
  * Run: docker compose exec -T wp php /var/www/html/wp-content/plugins/aicom/tests/test-speed-check.php --allow-root
  */
+if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 define( 'DOING_AJAX', true );
 $_SERVER['HTTP_HOST']   = 'localhost:8080';
 $_SERVER['REQUEST_URI'] = '/';

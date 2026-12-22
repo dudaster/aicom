@@ -3,6 +3,7 @@
  * Seeds demo sessions for UI preview.
  * Run: docker compose exec -T wp php wp-content/plugins/aicom/tests/seed-demo-sessions.php --allow-root
  */
+if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 
 define( 'DOING_AJAX', true );
 $_SERVER['HTTP_HOST']   = 'localhost';

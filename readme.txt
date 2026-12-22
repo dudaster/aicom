@@ -196,6 +196,7 @@ You can pause or disconnect at any time from the AICOMBase page; disconnecting s
 
 * New, for sites connected to AICOMBase: when the site is slow, AICOMBase can ask which plugins take the time. AICOM loads your home page up to three times and sends plugin and theme names with their timings, never content or visitor data. You can turn it off on the AICOM → AICOMBase page. The External services section lists what is sent.
 * Fixed: inspections for AICOMBase reported OPcache as missing even when it was on.
+* Security: the plugin no longer includes its development test files. On servers that keep WordPress in /var/www/html, a visitor could run them from the web. Updating removes them.
 
 = 3.27.0 =
 
@@ -640,7 +641,7 @@ You can pause or disconnect at any time from the AICOMBase page; disconnecting s
 == Upgrade Notice ==
 
 = 3.28.0 =
-For sites connected to AICOMBase: it can now tell which plugins make a slow site slow. You can turn this off on the AICOMBase page.
+Security: removes development test files that a visitor could run on some servers; please update. For sites connected to AICOMBase: it can now tell which plugins make a slow site slow. You can turn this off on the AICOMBase page.
 
 = 3.27.0 =
 AI now reads and changes Elementor texts inside lists (icon lists, tabs, accordions), and tells you where an old text still appears.

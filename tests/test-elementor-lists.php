@@ -7,6 +7,7 @@
  * a widget nobody listed — with its path ("icon_list.0.text"), and the update tools change only that value.
  * Run: docker compose exec -T wp php wp-content/plugins/aicom/tests/test-elementor-lists.php
  */
+if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 
 define( 'DOING_AJAX', true );
 $_SERVER['HTTP_HOST']   = 'localhost';

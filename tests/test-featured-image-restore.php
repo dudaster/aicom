@@ -6,6 +6,7 @@
  * Also: id 0 removes the featured image, and that is undone the same way.
  * Run: docker compose exec -T wp php wp-content/plugins/aicom/tests/test-featured-image-restore.php --allow-root
  */
+if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 
 define( 'DOING_AJAX', true );
 $_SERVER['HTTP_HOST']   = 'localhost';

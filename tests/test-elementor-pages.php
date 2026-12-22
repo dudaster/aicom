@@ -8,6 +8,7 @@
  * wp.meta.set no longer calls & stored as &amp; a failed write.
  * Run: docker compose exec -T wp php wp-content/plugins/aicom/tests/test-elementor-pages.php --allow-root
  */
+if ( PHP_SAPI !== 'cli' ) { exit; } // never from the web
 
 define( 'DOING_AJAX', true );
 $_SERVER['HTTP_HOST']   = 'localhost';
